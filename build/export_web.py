@@ -463,6 +463,15 @@ def main():
     MARIAN_SPEAKERS = {
         "marian", "marian_p", "marian_q", "marian_queen", "marian_f", "marian_d", "modenia",
     }
+    # 活动身份差分：speaker 变体对应活动限定皮肤，按 (unit_id, speaker) 覆盖。
+    # A.C.P.U.! HO HO HOLD IT! 里基里/布蕾德以圣诞皮肤登场（_w 变体），
+    # 默认按 name_zh 回链会并到本体 33/520，这里改挂皮肤 34/522。
+    # 角色 id 来自 character_entries：34 基里：眼花驯鹿 / 522 布蕾德：圣诞蛋糕。
+    EVENT_IDENTITY = {
+        "event_acpuhohoholdit1": {"quiry": 34, "quiry_w": 34, "bready": 522, "bready_w": 522},
+        "event_acpuhohoholdit2": {"quiry": 34, "quiry_w": 34, "bready": 522, "bready_w": 522},
+    }
+
     main_chapter = {}   # unit_id -> d_main_NN 的数字部分（0-based）
     for uid, bk in con.execute(
             "SELECT id, bucket FROM story_units WHERE category='main'"):
@@ -518,10 +527,15 @@ def main():
                 return 9201
         return None
 
+    # unit_id -> bucket，用于活动身份差分
+    unit_bucket = dict(con.execute("SELECT id, bucket FROM story_units"))
+
     cast = defaultdict(lambda: defaultdict(int))   # unit_id -> char_id -> 台词行数
     for uid, sp in con.execute(
             "SELECT unit_id, speaker_id FROM story_lines WHERE speaker_id IS NOT NULL"):
         cid = main_identity(uid, sp)
+        if cid is None:
+            cid = EVENT_IDENTITY.get(unit_bucket.get(uid), {}).get(sp)
         if cid is None:
             cid = sp2char.get(sp)
         if cid:
