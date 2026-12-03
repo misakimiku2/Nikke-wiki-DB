@@ -5,6 +5,7 @@ import PlayPauseIcon from '../components/PlayPauseIcon'
 import { useImmersive, ExpandIcon, ImmersiveExitButton } from '../components/Immersive'
 import { usePageTitle } from '../usePageTitle'
 import SpinePlayer, { type SpineController, type SpineStatus } from '../components/SpinePlayer'
+import CgSceneStage, { sceneModelNames, type CgSceneStageHandle, type SceneLayoutLike } from '../components/CgSceneStage'
 import {
   burstBgSegment, CG_CATS, coverOf, loadCgIndex, loadCharSkillcut, loadCharacters, loadSkillcutCgs,
   loadSpineModels, loadSpineOverrides, loadStoryIndex, loadStoryUnit, mergedBgOf, nf,
@@ -22,6 +23,19 @@ const EMPTY: SpineStatus = {
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
 /** 窄屏断点：与 index.css 里 CG 查看器的抽屉布局断点保持一致 */
 const NARROW = '(max-width: 980px)'
+
+/**
+ * 同一世界坐标里的「多角色」动态 CG：主模型 → 额外角色层。
+ *
+ * 这类 CG 在游戏里是几个独立 Spine 模型叠在同一坐标系里播（各自 idle 同步），
+ * 不是一张图拆层。两个模型的 bounds 相距很远（A.C.P.U. 的 _02_quiry 在 x≈-1268、
+ * _02_bready 在 x≈-80），所以必须开 fitLayers 才会一起入镜，否则只看得到主模型。
+ *
+ * 下半活动（_03_kiri / _03_rosanna）等能截到游戏内构图再登记。
+ */
+const CG_LAYERS: Record<string, { bg?: string; fg?: string }> = {
+  EventScene_acpuhohoholdit_02_quiry: { fg: 'EventScene_acpuhohoholdit_02_bready' },
+}
 
 /** cg_index 的分类键 → UI 词典 key（与 CgGallery 的 CG_CAT_KEY 同一张表） */
 const CV_CAT_KEY: Record<string, UIKey> = {
@@ -78,6 +92,8 @@ export default function CgView() {
   const [skillcut, setSkillcut] = useState<SkillcutIndex | null>(null)
   const [skillcutCgs, setSkillcutCgs] = useState<Set<string>>(new Set())
   const [overrides, setOverrides] = useState<Record<string, SpineOverride>>({})
+  /** 人工拼好的场景布局（图片层 + 多模型）：命中时整页改用它渲染 */
+  const [sceneLayout, setSceneLayout] = useState<SceneLayoutLike | null>(null)
   const [q, setQ] = useState('')
   /** 左侧目录的分类筛选（多选并集，空集 = 全部）与筛选面板开合 */
   const [dirCats, setDirCats] = useState<Set<string>>(new Set())
@@ -105,6 +121,11 @@ export default function CgView() {
 
   const spineRef = useRef<SpineController | null>(null)
   const stillRef = useRef<ImageViewerApi | null>(null)
+  const stageRef = useRef<CgSceneStageHandle | null>(null)
+  /** 场景模式的缩放倍率（整张场景一起缩放，不用静态图/模型各自的倍率） */
+  const [sceneScale, setSceneScale] = useState(1)
+  /** 场景模式的时间轴状态：取场景里主模型的播放状态 */
+  const [sceneStatus, setSceneStatus] = useState<SpineStatus>(EMPTY)
   const bgRef = useRef<HTMLImageElement | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
   const wasPlaying = useRef(false)
@@ -137,6 +158,11 @@ export default function CgView() {
     loadCharSkillcut().then(setSkillcut).catch(() => {})
     loadSkillcutCgs().then(setSkillcutCgs).catch(() => {})
     loadSpineOverrides().then(setOverrides).catch(() => {})
+    // 场景布局是可选的：没有这个文件就退回原来的单模型渲染
+    fetch('/data/cg_scene_layout.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setSceneLayout(d && d.layers ? (d as SceneLayoutLike) : null))
+      .catch(() => setSceneLayout(null))
   }, [])
 
   // 换 CG：模型状态全部归零，静态合成图立刻顶上，等新模型加载完再淡入
@@ -170,7 +196,10 @@ export default function CgView() {
 
   const cur = useMemo(() => index?.items.find((x) => x.n === name) || null, [index, name])
   usePageTitle(cur?.n)
-  const isSpine = spine.has(name)
+  const sceneModels = useMemo(() => sceneModelNames(sceneLayout), [sceneLayout])
+  /** 当前 CG 是不是人工拼好的场景里的模型 → 用 CgSceneStage 整页渲染 */
+  const isScene = !!(sceneLayout && sceneModels.has(name))
+  const isSpine = !isScene && spine.has(name)
   /**
    * 大招 cut-in（04_角色过场 的 skillcut 条目）：CG 名剥掉 EventScene_ 前缀就是
    * spine_skillcut 里的实时模型（上游拼写错误名也一样成对存在），直接复用角色
@@ -180,7 +209,9 @@ export default function CgView() {
   const burstModel = skillcutCgs.has(name) ? name.slice('EventScene_'.length) : null
   const isBurst = burstModel != null
   const useModel = (isSpine || isBurst) && modelReady
-  const canAnimate = useModel && status.duration > 0
+  // 场景模式的时间轴由 CgSceneStage 上报（多个模型同步播，主模型代表整体）
+  const st = isScene ? sceneStatus : status
+  const canAnimate = isScene ? sceneStatus.ready && sceneStatus.duration > 0 : useModel && status.duration > 0
   /** 剧情段落：封面按整集（自身 + 成员）取并集，连图集的封面常常不是剧情里出现的那一帧 */
   const links = useMemo(() => (index ? setLinks(index, name) : []), [index, name])
   const favoriteLinks = links.length > 0 && links.every((lk) => lk.r === 'favorite')
@@ -256,6 +287,9 @@ export default function CgView() {
     const bg = mergedBgOf(index.items, name)
     return bg ? `/img/l/${bg.h}.webp` : null
   }, [overrides, name, index, isBurst])
+
+  /** overrides 里手写图片 URL 的背景（氛围底图），绘制时要 cover 铺满 */
+  const customBg = !!(overrides[name]?.background || '').startsWith('/')
 
   const unitMap = useMemo(() => {
     const m: Record<number, StoryUnit> = {}
@@ -365,19 +399,26 @@ export default function CgView() {
   }, [pool, anchorName, navigate])
 
   const togglePlay = useCallback(() => {
+    if (isScene) {
+      if (sceneStatus.playing) stageRef.current?.pause()
+      else stageRef.current?.play()
+      return
+    }
     if ((!isSpine && !isBurst) || !modelReady) return
     spineRef.current?.toggle()
-  }, [isSpine, isBurst, modelReady])
+  }, [isScene, sceneStatus.playing, isSpine, isBurst, modelReady])
 
   const resetView = useCallback(() => {
-    if (useModel) spineRef.current?.resetView()
+    if (isScene) stageRef.current?.resetView()
+    else if (useModel) spineRef.current?.resetView()
     else stillRef.current?.reset()
-  }, [useModel])
+  }, [isScene, useModel])
 
   const saveFrame = useCallback(() => {
-    const suffix = useModel ? status.time.toFixed(2) : 'still'
+    const suffix = isScene || useModel ? st.time.toFixed(2) : 'still'
     const filename = `${name}_${suffix}.png`
-    if (useModel) spineRef.current?.saveFrame(filename)
+    if (isScene) stageRef.current?.saveFrame(filename)
+    else if (useModel) spineRef.current?.saveFrame(filename)
     else stillRef.current?.saveFrame(filename)
     setToast(fmt(t('cg_saved'), { n: filename }))
     window.setTimeout(() => setToast(null), 2200)
@@ -410,19 +451,28 @@ export default function CgView() {
 
   const onSeekStart = () => {
     if (!canAnimate) return
-    wasPlaying.current = status.playing
+    wasPlaying.current = st.playing
     seeking.current = true
-    spineRef.current?.pause()
+    if (isScene) stageRef.current?.pause()
+    else spineRef.current?.pause()
   }
   const onSeekEnd = () => {
     if (!seeking.current) return
     seeking.current = false
-    if (wasPlaying.current) spineRef.current?.play()
+    if (wasPlaying.current) {
+      if (isScene) stageRef.current?.play()
+      else spineRef.current?.play()
+    }
     // 鼠标拖动结束就交还焦点，避免滑块一直带着 focus 外框
     if (document.activeElement instanceof HTMLInputElement
       && document.activeElement.type === 'range') document.activeElement.blur()
   }
   const onSeek = (v: number) => {
+    if (isScene) {
+      setSceneStatus((s) => ({ ...s, time: v }))
+      stageRef.current?.seek(v)
+      return
+    }
     setStatus((s) => ({ ...s, time: v }))
     spineRef.current?.seek(v)
   }
@@ -439,10 +489,10 @@ export default function CgView() {
     )
   }
 
-  const zoomText = `${(useModel ? status.zoom : stillScale).toFixed(1)}×`
+  const zoomText = `${(isScene ? sceneScale : useModel ? status.zoom : stillScale).toFixed(1)}×`
   const i = pool.findIndex((x) => x.n === anchorName)
-  const pct = status.duration > 0
-    ? Math.max(0, Math.min(100, status.time / status.duration * 100)) : 0
+  const pct = st.duration > 0
+    ? Math.max(0, Math.min(100, st.time / st.duration * 100)) : 0
 
   /** 剧情段落归属行：单元标题按内容语言取官方翻译（whereOf 的本地化版），缺失回退中文 */
   const whereText = (u: StoryUnit | undefined, uid: number): string => {
@@ -581,9 +631,33 @@ export default function CgView() {
       {/* ---------- 中：查看区 + 控制条 ---------- */}
       <main className="cv-main">
         <div className="cv-stage">
-          {bgSrc && <div className="cv-bg"><img ref={bgRef} src={bgSrc} alt="" /></div>}
+          {isScene && sceneLayout && (
+            <div className="cv-scene">
+              <CgSceneStage
+              ref={stageRef}
+              layout={sceneLayout}
+              onScaleChange={setSceneScale}
+              onStatus={setSceneStatus}
+            />
+            </div>
+          )}
+          {bgSrc && !isScene && (
+            <div className="cv-bg">
+              {/* X 与 X_bg 拆分的背景板与被裁的 CG 同比例，contain 才不会裁到内容；
+                  而 overrides 里手写 URL 的背景是「氛围底图」（雪夜之类），
+                  比例和舞台不一定一致，必须 cover 铺满，否则上下露白。 */}
+              <img
+                ref={bgRef}
+                src={bgSrc}
+                alt=""
+                style={customBg ? { objectFit: 'cover' } : undefined}
+              />
+            </div>
+          )}
           {/* 静态合成图：永远先显示；模型就绪后淡出但保持挂载，方便随时切回 */}
-          <div className={`cv-layer cv-still ${useModel ? 'behind' : ''}`}>
+          {/* 场景模式下这张静态图（图集页）只作为回退保留，手势交给场景层，
+              否则滚轮/拖拽会作用在被盖住的这一层上，看起来就是「两个分开缩放」 */}
+          <div className={`cv-layer cv-still ${useModel || isScene ? 'behind' : ''}`}>
             <ImageViewer
               src={`/img/l/${cur.h}.webp`}
               alt={cur.n}
@@ -604,6 +678,8 @@ export default function CgView() {
                 backgroundSrc={isBurst ? undefined : bgSrc || undefined}
                 pickDefaultAnim={isBurst ? pickBurstAnim : undefined}
                 bgSegment={isBurst && burstModel ? burstBgSegment(burstModel) : undefined}
+                layerNames={isBurst ? undefined : CG_LAYERS[name]}
+                fitLayers={!isBurst && !!CG_LAYERS[name]}
                 sceneBg={isBurst && burstModel && skillcut?.bg.has(burstModel)
                   ? `/spine_skillcut/${burstModel}/bg.webp` : undefined}
                 sceneBg2={isBurst && burstModel && skillcut?.bg2.has(burstModel)
@@ -632,7 +708,8 @@ export default function CgView() {
               </button>
               <span className={`cv-badge ${useModel ? 'live' : ''}`}>
                 {useModel ? `◉ ${t('cg_live_model')}`
-                  : isSpine || isBurst ? t('cg_static_composite') : t('cg_static')}
+                  : isScene ? `◉ ${t('cg_scene_stage')}`
+                    : isSpine || isBurst ? t('cg_static_composite') : t('cg_static')}
               </span>
             </div>
             <div className="cv-top-group">
@@ -650,7 +727,8 @@ export default function CgView() {
           {(isSpine || isBurst) && !modelReady && !modelError && (
             <div className="cv-loading"><span className="cv-spin" />{t('cgview_loading')}</div>
           )}
-          {modelError && (
+          {/* 场景模式下模型由 CgSceneStage 自己管，单个模型的瞬时初始化错误不该报警 */}
+          {modelError && !isScene && (
             <div className="cv-error">{t('cg_model_error')} · {modelError}</div>
           )}
           {toast && <div className="cv-toast">{toast}</div>}
@@ -662,19 +740,19 @@ export default function CgView() {
             <button
               className="cv-play"
               onClick={togglePlay}
-              disabled={(!isSpine && !isBurst) || !modelReady}
+              disabled={isScene ? !sceneStatus.ready : (!isSpine && !isBurst) || !modelReady}
               title={t('voice_play_pause')}
             >
-              <PlayPauseIcon playing={canAnimate && status.playing} size="15" />
+              <PlayPauseIcon playing={canAnimate && st.playing} size="15" />
             </button>
-            <span className="cv-time">{fmtTime(status.time)}</span>
+            <span className="cv-time">{fmtTime(st.time)}</span>
             <input
               className="cv-seek"
               type="range"
               min={0}
-              max={status.duration || 1}
+              max={st.duration || 1}
               step={0.01}
-              value={Math.min(status.time, status.duration || 1)}
+              value={Math.min(st.time, st.duration || 1)}
               disabled={!canAnimate}
               style={{ '--cv-pct': `${pct}%` } as CSSProperties}
               onPointerDown={onSeekStart}
@@ -684,16 +762,20 @@ export default function CgView() {
               onChange={(e) => onSeek(Number(e.target.value))}
               aria-label={t('cg_timeline')}
             />
-            <span className="cv-time dim">{fmtTime(status.duration)}</span>
+            <span className="cv-time dim">{fmtTime(st.duration)}</span>
           </div>
 
           <div className="cv-buttons">
             <label className="cv-field">
               {t('cv_speed')}
               <select
-                value={status.speed}
+                value={st.speed}
                 disabled={!canAnimate}
-                onChange={(e) => spineRef.current?.setSpeed(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value)
+                  if (isScene) stageRef.current?.setSpeed(v)
+                  else spineRef.current?.setSpeed(v)
+                }}
               >
                 {SPEEDS.map((v) => <option key={v} value={v}>{v.toFixed(2)}×</option>)}
               </select>
@@ -738,8 +820,12 @@ export default function CgView() {
             {subS ? `${subS} · ` : ''}{cur.w}×{cur.h2}
           </div>
           <div className="cv-tags">
-            <span className={`cv-tag ${isSpine || isBurst ? 'live' : ''}`}>
-              {isSpine || isBurst ? t('cg_live_model') : t('cg_static_illust')}
+            <span className={`cv-tag ${isSpine || isBurst || isScene ? 'live' : ''}`}>
+              {isScene
+                ? t('cg_scene_stage')
+                : isSpine || isBurst
+                  ? t('cg_live_model')
+                  : t('cg_static_illust')}
             </span>
             <span className="cv-tag">{fmt(t('cg_links_n'), { n: links.length })}</span>
             {!favoriteLinks && <span className="cv-tag">{fmt(t('cg_text_lines'), { m: totalLines })}</span>}
