@@ -8,10 +8,13 @@
 BG/FG 藏在 dp 资源池 spinestandingprefabgroup 的 *decadent* prefab bundle 里，
 上游脚本只取主模型，不会导出这两层，故需要本脚本。
 
-用法：
-    python extract_layered_spine.py c515_00            # 提取 c515_00 的 FG/BG
-    python extract_layered_spine.py c515_00 --scan     # 只扫描有哪些层，不落盘
-    python extract_layered_spine.py --list             # 列出所有含 decadent prefab 的皮肤
+用法（脚本可在任意目录运行）：
+    python <skill>/scripts/extract_layered_spine.py c515_00            # 提取 FG/BG
+    python <skill>/scripts/extract_layered_spine.py c515_00 --scan     # 只扫描，不落盘
+    python <skill>/scripts/extract_layered_spine.py --list             # 列出所有候选皮肤
+
+路径解析：NIKKE_WEB / NIKKE_EXTRACT 环境变量 > 同级目录回溯 > E:/test/... 默认值。
+也可用 --out 显式指定输出目录。
 
 输出：写到 <web>/public/spine_layer/<名>_fg/ 和 <名>_bg/：
     <名>_fg.skel / .atlas / .webp（图集 PNG 转无损 WebP，atlas 首行同步改名）
@@ -30,23 +33,37 @@ import sqlite3
 import sys
 import pathlib
 
-# 定位上游工具链（脚本放在 nikke-web/.workbuddy/skills/...，需回溯到 nikke_extract）
+# 定位上游工具链与网站工程。三段式：环境变量 > 同级目录回溯 > 本机默认路径。
+# 脚本现在放在 ~/.workbuddy/skills/nikke-extract/scripts/，不在 web 仓库里，
+# 所以回溯大概率失败，必须靠环境变量或默认路径。
+import os
+
 HERE = pathlib.Path(__file__).resolve()
 WEB_ROOT = None
 EXTRACT_ROOT = None
-for p in HERE.parents:
-    if (p / "web" / "src").is_dir() and (p / "build").is_dir():
-        WEB_ROOT = p
-        cand = p.parent / "nikke_extract"
-        if cand.is_dir():
-            EXTRACT_ROOT = cand
-        break
-if EXTRACT_ROOT is None:
-    # 允许用环境变量覆盖
-    import os
-    env = os.environ.get("NIKKE_EXTRACT")
-    if env:
-        EXTRACT_ROOT = pathlib.Path(env)
+
+_env_web = os.environ.get("NIKKE_WEB")
+_env_ext = os.environ.get("NIKKE_EXTRACT")
+if _env_web:
+    WEB_ROOT = pathlib.Path(_env_web)
+if _env_ext:
+    EXTRACT_ROOT = pathlib.Path(_env_ext)
+
+if WEB_ROOT is None or EXTRACT_ROOT is None:
+    # 脚本被放在 nikke-web 仓库内（project-level 镜像）时，向上回溯即可
+    for p in HERE.parents:
+        if (p / "web" / "src").is_dir() and (p / "build").is_dir():
+            if WEB_ROOT is None:
+                WEB_ROOT = p
+            if EXTRACT_ROOT is None and (p.parent / "nikke_extract").is_dir():
+                EXTRACT_ROOT = p.parent / "nikke_extract"
+            break
+
+# 本机常见布局兜底，换机器时用 NIKKE_EXTRACT / NIKKE_WEB 覆盖
+if EXTRACT_ROOT is None and pathlib.Path("E:/test/nikke_extract").is_dir():
+    EXTRACT_ROOT = pathlib.Path("E:/test/nikke_extract")
+if WEB_ROOT is None and pathlib.Path("E:/test/nikke-web").is_dir():
+    WEB_ROOT = pathlib.Path("E:/test/nikke-web")
 
 if EXTRACT_ROOT is None:
     sys.exit("找不到 nikke_extract 仓库，请设置环境变量 NIKKE_EXTRACT 指向它")
@@ -167,6 +184,10 @@ def save_layer(base: str, data: dict, dest_root: pathlib.Path):
     if isinstance(atlas, bytes):
         atlas = atlas.decode("utf-8", "surrogateescape")
     atlas = atlas.replace(f"{base}.png", f"{base}.webp", 1)
+    # 部分新皮肤的 atlas 每个元素之间多一个空行（如 c280_02_bg），spine runtime
+    # 会把页头后的空行当成新页开头，解析成 178 个空页 / 0 个 region，整层不渲染。
+    # 统一压成单换行（atlas 元数据无缩进，安全）。
+    atlas = "\n".join(ln.strip() for ln in atlas.splitlines() if ln.strip()) + "\n"
     (folder / f"{base}.atlas").write_text(atlas, encoding="utf-8")
     print(f"  [保存] {folder}  ({len(data['skel'])} skel bytes, {img_path.stat().st_size} webp bytes)")
     print(f"         贴图 region {len(data['regions'])} 个: {', '.join(data['regions'][:8])}")
@@ -223,7 +244,12 @@ def main():
                   f"{'有skel' if 'skel' in d else '无skel'}")
         return
 
-    dest = pathlib.Path(args.out) if args.out else WEB_ROOT / "public" / "spine_layer"
+    if args.out:
+        dest = pathlib.Path(args.out)
+    elif WEB_ROOT is not None:
+        dest = WEB_ROOT / "public" / "spine_layer"
+    else:
+        sys.exit("未定位到网站工程，请用 --out 指定输出目录，或设置 NIKKE_WEB")
     for base, data in sorted(all_layers.items()):
         save_layer(base, data, dest)
     print("完成。记得在 web/src/data.ts 的 LAYERED_MODELS 登记该主模型，"
