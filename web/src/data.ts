@@ -1326,6 +1326,8 @@ export type StoryUnit = {
   source: string
   /** 卡片封面：该剧情第一张静态 CG 的图片 hash；没有 CG 时为 null */
   cover?: string | null
+  /** 剧情简介：通读全文后撰写，缺失时卡片回退到首段摘录 */
+  summary?: string
 }
 
 export function isStoryUnitVisible(unit: Pick<StoryUnit, 'cat'>): boolean {

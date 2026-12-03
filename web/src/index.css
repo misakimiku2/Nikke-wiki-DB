@@ -4566,6 +4566,19 @@ body.immersive-mode .cv-shell .cv-main {
   font-size: 14px; line-height: 1.85; color: var(--text-2);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
+/* 完整剧情简介：默认收起 4 行，超出部分用渐变淡出，可展开/收起 */
+.eh-lede-wrap { position: relative; margin: 16px 0 20px; max-width: 62ch; }
+.eh-lede-wrap .eh-lede { margin: 0; max-width: none; }
+.eh-lede.full {
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  /* 与登场角色的折叠态一致：底部 34px 渐隐 */
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent 100%);
+}
+.eh-lede-wrap.open .eh-lede.full {
+  display: block; overflow: visible; -webkit-line-clamp: unset;
+  -webkit-mask-image: none; mask-image: none;
+}
 .eh-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .eh-game-link { border-color: var(--red-line); color: var(--red); }
 .eh-game-link:hover { border-color: var(--red); background: var(--red); color: #fff; }
@@ -4586,6 +4599,7 @@ body.immersive-mode .cv-shell .cv-main {
   .eh-art { max-width: 300px; margin: 0 auto; width: 100%; }
   .eh-title { font-size: 26px; }
   .eh-lede { -webkit-line-clamp: 2; margin: 12px 0 16px; }
+  .eh-lede-wrap { margin: 12px 0 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .eh-poster { animation: none !important; transform: scale(1.02); }

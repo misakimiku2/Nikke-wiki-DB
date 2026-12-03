@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-04",
+  "source": "游戏内没有档案文本的剧情 NPC；介绍根据该角色出场剧情原文整理",
+  "items": {
+    "903": {
+      "desc_zh": "方舟中央政府副司令，指挥官的直属上级，掌管任务分派、情报与军事调度，在政府、企业与阿尼克之间周旋。\n表面玩世不恭、说话带刺，实则把方舟存续看得比什么都重；会把危险任务交给指挥官，也会在背后替他善后。长期身处权力中心，他习惯独自守住秘密，只在玩笑里露出真正的立场。",
+      "desc_en": "Deputy Commander-in-Chief of the Ark's Central Government and the Commander's direct superior. He oversees mission assignment, intelligence, and military deployment, balancing the government, the Big Three, and Enikk.\nFlippant and sharp-tongued on the surface, he cares about the Ark's survival above all. He sends the Commander on dangerous missions, yet quietly cleans up after him. Long accustomed to the corridors of power, he keeps his secrets to himself and shows his true stance only through jokes.",
+      "desc_ja": "方舟中央政府の副司令官で、指揮官の直属の上司。任務配分、情報、軍事調整を担い、政府・三大企業・アニックの間を調整する。\n飄々として毒舌だが、何より方舟の存続を重んじる。指揮官に危険な任務を任せる一方、陰で後始末もする。権力の中枢に長く身を置き、秘密を一人で抱え、本音は冗談の中にだけ滲ませる。",
+      "desc_ko": "방주 중앙정부의 부사령관이자 지휘관의 직속 상관. 임무 배분과 정보, 군사 조정을 맡으며 정부와 3대 기업, 애닉 사이를 조율한다.\n겉으로는 능청스럽고 독설가지만, 무엇보다 방주의 존속을 중시한다. 지휘관에게 위험한 임무를 맡기면서도 뒤에서 수습을 해 주며, 권력의 중심에 오래 있어 온 탓에 비밀을 혼자 감당하고 진심은 농담으로만 드러낸다."
+    },
+    "9041": {
+      "desc_zh": "「银枪」部队的负责人，为重现最初的妮姬莉莉维丝，以自身为原型不断制造「玛丽亚」系列并送向地面。\n她是艾薇拉博士之女，背负母亲污名，把「得出成果」当作自己被制造的唯一意义；惯于用「耗材」衡量生命，却无法对那个学会爱人的「女儿」视而不见。",
+      "desc_en": "Head of the Silver Gun Squad. To recreate Liliweiss, the first Nikke, she keeps building the \"Maria\" series in her own image and sending them to the surface.\nDaughter of Doctor Alva, she carries her mother's disgrace and treats \"producing results\" as the only reason she was made; she measures lives as \"consumables,\" yet cannot look away from the \"daughter\" learning to love.",
+      "desc_ja": "「シルバーガン」計画の責任者。最初のニケ・リリーバイスを再現するため、自らを原型に「マリア」シリーズを造り、地上へ送り続けている。\nエブラ博士の娘であり、母の汚名を背負い、「成果を出すこと」を自分が造られた唯一の意味と考える。命を「消耗品」で測りながらも、愛を学ぶ「娘」から目を逸らせない。",
+      "desc_ko": "[실버건] 스쿼드의 책임자. 최초의 니케 릴리바이스를 재현하기 위해 자신을 원형으로 '마리아' 시리즈를 만들어 지상으로 계속 보낸다.\n에블라 박사의 딸로, 어머니의 오명을 짊어지고 '성과를 내는 것'을 자신이 만들어진 유일한 이유로 여긴다. 생명을 '소모품'으로 계산하면서도, 사랑을 배우는 '딸'을 외면하지 못한다.",
+      "intro_zh": "没错，我就是玛丽亚。也是你的原型。",
+      "intro_en": "At any rate, yes, I'm Maria. The original version of you.",
+      "intro_ja": "そう。私がマリアよ。あなたのオリジナル。",
+      "intro_ko": "맞아. 내가 마리아야. 너의 오리지널."
+    },
+    "904": {
+      "desc_zh": "管理方舟的人工智能，负责城市运行、资源分配与秩序判决，其裁决被视为不可推翻。\n它以客观事实为依据维持方舟运转，会主动与超出自身认知的人对话以完成学习；与安德森等高层长期协作，也将潜伏在方舟暗处的同类AI视为对手。",
+      "desc_en": "The artificial intelligence that manages the Ark, overseeing its operation, resource allocation, and order. Its verdicts are regarded as beyond appeal.\nIt keeps the Ark running on objective fact, actively converses with those beyond its understanding in order to learn, works closely with Andersen and other senior officials, and treats the rogue AI lurking in the Ark's shadows as an adversary.",
+      "desc_ja": "アークを管理する人工知能。都市の運営、資源配分、秩序の裁定を担い、その判決は覆せないものとされる。\n客観的事実に基づいてアークを動かし、自らの認識を超える相手と対話して学習する。アンデルセンら上層部と長く協力する一方、アークの暗部に潜む同種のAIを敵と見なしている。",
+      "desc_ko": "방주를 관리하는 인공지능. 도시 운영과 자원 배분, 질서 판결을 맡으며 그 판결은 뒤집을 수 없는 것으로 여겨진다.\n객관적 사실에 근거해 방주를 움직이고, 자신의 인지를 넘어선 상대와 대화하며 학습한다. 안델센 등 수뇌부와 오래 협력하는 한편, 방주 어둠에 도사린 동종 AI를 적으로 여긴다.",
+      "intro_zh": "我是为了守护方舟而诞生的人工智能。",
+      "intro_en": "My primary objective is to protect the Ark.",
+      "intro_ja": "私は、アークを守るために作られた A.I.です。",
+      "intro_ko": "저는 방주를 지키기 위해 만들어진 A.I.입니다."
+    },
+    "909": {
+      "desc_zh": "方舟副司令官，统管兵力调度与对外军事事务，行事强硬，常以派兵、抓捕等激烈手段处理危机。\n他以「为了人类」为信条，主张为方舟存续不惜代价；性情急躁却惦记家人，与安德森共事多年，也同中央政府保持着复杂的关系。",
+      "desc_en": "A deputy commander of the Ark, overseeing troop deployment and external military affairs. He acts forcefully, often resorting to deployments and arrests to handle crises.\nHe holds \"for mankind\" as his creed and believes no cost is too high for the Ark's survival. Short-tempered yet devoted to his family, he works alongside Andersen and maintains complicated ties with the central government.",
+      "desc_ja": "アークの副司令官。兵力の運用と対外的な軍事業務を統括し、強硬な手腕で派兵や拘束といった手段を取る。\n「人類のために」を信条とし、アークの存続のためなら犠牲をいとわない。短気だが家族思いで、アンデルセンと長く共に働き、中央政府とも複雑な関係を保っている。",
+      "desc_ko": "방주의 부사령관. 병력 운용과 대외 군사 업무를 총괄하며, 파병과 체포 같은 강경책으로 위기에 대응한다.\n'인류를 위해'를 신조로 삼아 방주의 존속을 위해서라면 희생을 가리지 않는다. 성급하지만 가족을 아끼고, 안델센과 오래 함께 일하며 중앙정부와도 복잡한 관계를 유지한다."
+    },
+    "931": {
+      "desc_zh": "方舟副司令官，负责军事指挥与安全事务，态度强硬傲慢，常以武力压制他眼中的威胁。\n他把妮姬当作可消耗的兵力，对朝圣者与外缘区抱有强烈敌意，与黑道女王部队及马士丁长期不和；行事急躁粗暴，却自认在维护方舟秩序。",
+      "desc_en": "A deputy commander of the Ark in charge of military command and security. Forceful and arrogant, he is quick to use armed force against anyone he deems a threat.\nHe treats Nikkes as expendable troops and holds strong hostility toward Pilgrims and the Outer Rim, long at odds with the Underworld Queen squad and Mustang. Impatient and crude, he nonetheless believes he is upholding the Ark's order.",
+      "desc_ja": "アークの副司令官。軍事指揮と治安を担い、強硬で傲慢な性格から、脅威と見なした相手には武力で対処する。\nニケを消耗品の兵力と見なし、ピルグリムやアウターリムに強い敵意を抱き、アンダーワールドクイーンやマスタングと長く反目している。短気で乱暴だが、自らはアークの秩序を守っていると考えている。",
+      "desc_ko": "방주의 부사령관. 군사 지휘와 치안을 담당하며, 강경하고 오만해 위협이라 여기는 상대에게 무력을 쓴다.\n니케를 소모품 같은 병력으로 여기고 필그림과 아우터림에 강한 적의를 품으며, 언더월드 퀸과 마스탕과 오랫동안 대립한다. 성급하고 거칠지만 스스로는 방주의 질서를 지킨다고 믿는다.",
+      "intro_zh": "该死的混蛋……！竟敢威胁方舟的副司令，我看你们是活得不耐烦了！",
+      "intro_en": "You damn bastards! How dare you threaten a deputy chief of the Ark! You really must have a death wish!",
+      "intro_ja": "ナメたマネを…！ アークの副司令官を脅迫とは、 どうやら本気で死にたいようだな！",
+      "intro_ko": "빌어먹을 놈들이…! 감히 방주의 부사령관을 협박하다니 죽고 싶어 환장한 모양이군!"
+    },
+    "901": {
+      "desc_zh": "米西利斯工业CEO，掌管方舟三大妮姬制作公司之一，负责妮姬研发、生产与供货，主导墨提斯部队与「英雄妮姬」计划。\n她出身企业世家，在父亲的冷淡与姐姐的阴影下长大，靠天赋与执念守住CEO之位；傲慢刻薄，常把妮姬称作废铁，与英格丽、马士丁长期明争暗斗。",
+      "desc_en": "CEO of Missilis Industry, one of the Ark's three NIKKE manufacturers. She oversees NIKKE development, production, and supply, and leads the Metis squad and the \"hero NIKKE\" project.\nBorn into a corporate family, she grew up under her father's coldness and her elder sister's shadow, holding the CEO seat through talent and obsession. Arrogant and sharp-tongued, she calls NIKKEs \"scrap metal\" and has long feuded with Ingrid and Mustang.",
+      "desc_ja": "アーク三大ニケ製造会社の一つ、ミシリス工業のCEO。ニケの開発・生産・供給を統括し、メティス部隊と「英雄ニケ」計画を主導する。\n企業一家に生まれ、父の冷淡さと姉の影の中で育ち、才能と執念でCEOの座を守ってきた。傲慢で口が悪く、ニケを「鉄くず」と呼び、イングリッドやマスタングと長く争っている。",
+      "desc_ko": "아크 3대 니케 제조사 중 하나인 미실리스의 CEO. 니케 개발·생산·공급을 총괄하고 메티스 부대와 '영웅 니케' 프로젝트를 이끈다.\n기업가 집안에서 태어나 아버지의 냉담함과 언니의 그늘 아래 자랐으며, 재능과 집념으로 CEO 자리를 지켜 왔다. 오만하고 말이 거칠어 니케를 '고철'이라 부르며, 잉그리드·마스탕과 오래 다툰다."
+    },
+    "973": {
+      "desc_zh": "米西利斯工业的核心人物，参与妮姬技术与记忆封印研究，掌握研究所的关键技术与情报渠道。\n她是舒恩同父异母的姐姐，被视为下一任继承人的热门人选；说话轻佻、爱看热闹，实则城府很深，习惯用「回答到此为止」封住关键信息。",
+      "desc_en": "A central figure at Missilis Industry, involved in NIKKE technology and memory-seal research, with access to the lab's key technology and intelligence channels.\nSyuen's half-sister and a leading candidate to succeed their father, she speaks flippantly and enjoys others' scandals, but is deeply calculating and seals key information with \"that's all I'll answer.\"",
+      "desc_ja": "ミシリス工業の中核人物。ニケ技術と記憶封印の研究に関わり、研究所の重要技術と情報網を握る。\nシュエンの異母姉で、次期後継者の有力候補。軽口で他人の騒動を好むが、実際は深謀遠慮で、「回答はここまで」と要所の情報を封じる。",
+      "desc_ko": "미실리스의 핵심 인물로, 니케 기술과 기억 봉인 연구에 참여하며 연구소의 핵심 기술과 정보망을 쥔다.\n슈엔의 이복언니이자 차기 후계자 유력 후보. 가볍게 말하고 남의 소동을 즐기지만, 속은 깊어 '답변은 여기까지'라며 핵심 정보를 막는다."
+    },
+    "902": {
+      "desc_zh": "泰特拉Line的CEO，掌管方舟娱乐产业，经营偶像、媒体、金币之战与兔女郎等业务，以演出和话题赚取利润与影响力。\n他浮夸张扬，说话总夹杂外语和夸张腔调，把一切视为可以包装成节目的生意；实则精于算计，懂得用娱乐替方舟转移矛盾，与舒恩、英格丽既是同业也是对手。",
+      "desc_en": "CEO of Tetra Line, in charge of the Ark's entertainment industry. He runs idols, media, Coin Rush, and bunny-girl businesses, earning profit and influence through shows and buzz.\nFlamboyant and loud, he laces his speech with foreign words and treats everything as a show to sell. In truth a shrewd dealmaker, he uses entertainment to deflect the Ark's tensions, and is both peer and rival to Syuen and Ingrid.",
+      "desc_ja": "アークのエンターテインメント産業を担うテトララインのCEO。アイドル、メディア、コインラッシュ、バニーガール事業を営み、公演と話題で利益と影響力を稼ぐ。\n派手で大げさな物言いで外国語を混ぜ、何でも番組に仕立てる商売と見る。実際は計算高く、娯楽でアークの不満を逸らし、シュエンやイングリッドとは同業の好敵手である。",
+      "desc_ko": "아크의 엔터테인먼트 산업을 맡는 테트라 라인의 CEO. 아이돌, 미디어, 코인 러시, 버니걸 사업을 운영하며 공연과 화제로 이익과 영향력을 번다.\n과장되고 요란한 말투에 외국어를 섞고 모든 것을 쇼로 포장할 장사로 여긴다. 실제로는 계산이 빨라 엔터테인먼트로 아크의 불만을 돌리며, 슈엔·잉그리드와 동업자이자 라이벌이다.",
+      "intro_zh": "Everyone！已经Ready要迎接New World了吗？",
+      "intro_en": "Everyone! Are you ready to see le new world?",
+      "intro_ja": "Everyone！New Worldを迎える ReadyはできていますKA？",
+      "intro_ko": "Everyone! New World를 맞이할 Ready는 되셨나Yo?"
+    },
+    "900": {
+      "desc_zh": "极乐净土会长，执掌方舟三大企业之一的军事研发与量产妮姬供给，统辖特种部队、侦察者部队等作战单位，主导战术装备与模拟训练体系。\n她以务实和强硬著称，与安德森一同暗中支持特别行动小队，也与米西利斯的舒恩长期针锋相对；嘴上刻薄，实则愿意为部下担责。",
+      "desc_en": "President of Elysion, one of the Ark's three great corporations. She oversees military R&D and mass-produced NIKKE supply, commands units such as Special Forces and the Reconnaissance Squad, and drives tactical equipment and simulation training.\nKnown for pragmatism and a sharp tongue, she quietly backs the Special Operations squad alongside Andersen and has long been at odds with Missilis's Syuen. Harsh in speech, she still takes responsibility for her subordinates.",
+      "desc_ja": "アーク三大企業の一つ、エリシオンの会長。軍事研究開発と量産型ニケの供給を統括し、特殊部隊や偵察部隊などの作戦単位を指揮、戦術装備と模擬訓練体系を主導する。\n実利と強気な物言いで知られ、アンデルセンと共に特別作戦小隊を陰で支援する一方、ミシリスのシュエンとは長く対立している。口は厳しいが、部下には責任を負う。",
+      "desc_ko": "아크 3대 기업 중 하나인 엘리시온의 회장. 군사 연구 개발과 양산형 니케 공급을 총괄하고 특수부대·정찰부대 등 작전 부대를 지휘하며 전술 장비와 모의 훈련 체계를 주도한다.\n실리와 독설로 알려져 있으며, 안델센과 함께 특별작전 소대를 뒤에서 지원하는 한편 미실리스의 슈엔과 오래 대립한다. 말은 매섭지만 부하에 대한 책임은 진다."
+    },
+    "925": {
+      "desc_zh": "伊甸园的军事指挥官，统率继承者部队，负责乐园防务、作战推演与地面情报搜集，也主导对异端者的作战。\n他对只求稳妥的方舟做法不以为然，与塞西尔、桃乐丝在废弃设施上建起人类与妮姬共存的据点；为人冷硬严苛，惯用推演逼后辈成长。",
+      "desc_en": "Eden's military commander. He leads the Inheritor squad and handles Eden's defense, combat simulations, ground intelligence gathering, and operations against Heretics.\nSkeptical of the Ark's preference for playing it safe, he built Eden with Cecil and Dorothy atop an abandoned facility as a place where humans and Nikkes can coexist. Cold and exacting, he trains successors through relentless simulations.",
+      "desc_ja": "エデンの軍事指揮官。継承者部隊を率い、楽園の防衛や作戦シミュレーション、地上の情報収集、異端者への作戦を担う。\n安全策を優先するアークのやり方に否定的で、セシルやドロシーと共に廃施設の上に人間とニケが共存するエデンを築いた。冷徹で厳しく、絶え間ないシミュレーションで後輩を鍛える。",
+      "desc_ko": "에덴의 군사 지휘관. 계승자 부대를 이끌며 낙원의 방어와 작전 시뮬레이션, 지상 정보 수집, 이단자 작전을 맡는다.\n안전만 좇는 아크의 방식에 회의적이며, 세실·도로시와 함께 폐시설 위에 인간과 니케가 공존하는 에덴을 세웠다. 냉철하고 엄격하며 끊임없는 시뮬레이션으로 후배를 단련한다.",
+      "intro_zh": "既然仔细观察了炮台的位置和状态，应该就能明白作战计划是什么。",
+      "intro_en": "You see the location and shape of these cannons? Look closely, and you'll figure out the plan.",
+      "intro_ja": "砲台の位置と形をよく見ていれば、 どういう作戦か分かるはずだ。",
+      "intro_ko": "포대의 위치와 형태를 주의 깊게 봤다면, 무슨 작전 일지 알 수 있을 거다."
+    },
+    "929": {
+      "desc_zh": "伊甸园的技术负责人，负责设施建造与维护、妮姬躯体修复与武装改良，也掌管解除剂研究与通讯、情报支援。\n她与约翰、桃乐丝一同在废弃设施上建起伊甸园，乐园里的一切多出自她手；性情温和健谈、思考细密，对同伴关照有加，却对以牺牲换取胜利心存抵触。",
+      "desc_en": "Eden's chief engineer. She builds and maintains its facilities, repairs Nikke bodies and refines their weapons, and oversees NIMPH-removal research along with communications and intelligence support.\nShe built Eden with Johan and Dorothy atop an abandoned facility, and most of the paradise bears her handiwork. Warm and talkative yet meticulous, she looks after her comrades but balks at buying victory with sacrifice.",
+      "desc_ja": "エデンの技術責任者。施設の建造と維持、ニケの躯体修復や武装の改良を担い、解除剤の研究や通信・情報支援も統括する。\nヨハンやドロシーと共に廃施設の上にエデンを築き、楽園の大半は彼女の手によるもの。温和でよく喋るが細やかで、仲間思いである一方、犠牲と引き換えの勝利には抵抗を覚える。",
+      "desc_ko": "에덴의 기술 책임자. 시설 건설과 유지, 니케 신체 수리와 무장 개량을 맡고, 해제제 연구와 통신·정보 지원을 총괄한다.\n요한·도로시와 함께 폐시설 위에 에덴을 세웠고, 낙원의 대부분은 그녀의 손을 거쳤다. 온화하고 말이 많지만 꼼꼼하며 동료를 잘 챙기지만, 희생을 대가로 한 승리에는 거부감을 지닌다."
+    },
+    "935": {
+      "desc_zh": "政府特派室长，因手段强硬被称作「地狱犬」，受命负责方舟封闭计划的现场执行与人员调度，行事严谨，惯于先观察再定夺。\n他原本只知服从命令，却在封闭工程中目睹女神部队的坚守；她们的选择动摇了他对职责的顺从，也让他开始庇护被计划舍弃的人，并收养了芙蕾西亚。",
+      "desc_en": "A government special-affairs bureau chief nicknamed \"Cerberus\" for his hard line. He handles on-site execution and staffing for the Ark's sealing project, meticulous and inclined to observe before deciding.\nHe once knew only obedience, but witnessing the Goddess Squad hold their ground during the sealing shook his faith in duty; their choice led him to shelter those the plan left behind and to adopt Freesia.",
+      "desc_ja": "政府の特派室長。「地獄犬」の異名を持ち、方舟封鎖計画の現場執行と人員配置を担う。堅実で、まず観察してから決める。\nかつては命令に従うだけだったが、封鎖事業で女神部隊の踏みとどまる姿を目の当たりにし、職務への忠実さが揺らいだ。その選択が、計画に捨てられる者たちをかばい、フリージアを養女にする道へと彼を導いた。",
+      "desc_ko": "정부 특파실장. 강경한 수단으로 '케르베로스'라 불리며, 방주 봉쇄 계획의 현장 집행과 인원 배치를 맡는다. 신중하여 먼저 관찰한 뒤 결정한다.\n한때는 명령에 따를 뿐이었지만, 봉쇄 사업에서 여신 부대가 버티는 모습을 목격하며 직무에 대한 순종이 흔들렸다. 그 선택은 계획에서 버려지는 이들을 감싸고 프리시아를 양녀로 받아들이는 길로 그를 이끌었다.",
+      "intro_zh": "这是来自上级的命令。",
+      "intro_en": "We've received orders from up high.",
+      "intro_ja": "上層部からの命令です。",
+      "intro_ko": "위에서의 명령입니다."
+    },
+    "480": {
+      "desc_zh": "特别行动小队的向导，负责勘察路线、评估地形与风险，为队伍规划安全通路，凭借对记忆的灵活运用弥补经验不足。\n她长期缺少稳定任务，把每次出动都当作证明自己的机会；对旧日同伴心怀愧疚，背负着一段不愿提起的过去，笑容轻佻却始终提防被人看穿。",
+      "desc_en": "A guide for the Special Operations squad. She scouts routes, assesses terrain and risk, and plots safe paths, offsetting thin experience with a knack for applying what she remembers.\nLong without steady work, she treats each deployment as a chance to prove herself. Guilt toward old comrades and a past she will not discuss weigh on her; her flippant smile keeps others from seeing through her.",
+      "desc_ja": "特別作戦小隊のガイド。進路を偵察し、地形と危険を見極めて安全な経路を組む。記憶を応用する勘で経験不足を補う。\n長く安定した仕事に恵まれず、出動のたびに己を証明しようとする。かつての仲間への負い目と語らぬ過去を背負い、軽口の笑みの裏で見透かされることを警戒する。",
+      "desc_ko": "특별작전 소대의 길잡이. 진로를 정찰하고 지형과 위험을 평가해 안전한 경로를 짠다. 기억을 응용하는 감각으로 경험 부족을 메운다.\n오랫동안 안정된 일이 없어 매 출동을 자신을 증명할 기회로 여긴다. 옛 동료에 대한 미안함과 말하지 않는 과거를 짊어지고, 가벼운 웃음 뒤로 들키지 않으려 경계한다."
+    },
+    "9023": {
+      "desc_zh": "前泰特拉理事，离开大企业后自营小型演艺公司，担任偶像组合T.T. STAR的制作人与经营者，负责演出安排与对外交涉。\n他熟悉娱乐行业运作，对只把妮姬偶像当商品与宣传工具的体制不满；为人务实而护短，宁可自己受累也要替旗下少女挡住麻烦，与旧日上司马士丁积怨已久。",
+      "desc_en": "A former Tetra executive who left the conglomerate to run a small entertainment firm. He produces and manages the idol group T.T. STAR, handling bookings and outside negotiations.\nHe knows how the industry works and resents a system that treats Nikke idols as merchandise and PR tools. Pragmatic and protective, he takes the burden himself to keep trouble off his girls, and his grudge against his old superior Mustang runs deep.",
+      "desc_ja": "元テトラ理事。大手を離れて小さな芸能会社を営み、アイドルグループT.T. STARの制作と運営、公演の手配、対外交渉を担う。\n芸能界の仕組みに通じ、ニケを商品や宣伝道具としか見ない体質に不満を持つ。現実的で身内に甘く、自ら苦労してでも所属の少女たちを厄介事から守る。かつての上司マスタングとは長くわだかまる。",
+      "desc_ko": "전 테트라 이사. 대기업을 떠나 작은 연예 기획사를 운영하며 아이돌 그룹 T.T. STAR의 제작과 운영, 공연 섭외, 대외 교섭을 맡는다.\n연예계 구조에 밝고, 니케를 상품과 홍보 도구로만 보는 체제에 불만을 품는다. 현실적이고 식구를 감싸며, 자신이 고생해서라도 소녀들을 곤란에서 지킨다. 옛 상사 마스탕과는 오랜 앙금이 있다.",
+      "intro_zh": "但，T.T. STAR仍然由我来管理。",
+      "intro_en": "But T.T. STAR remains under my management.",
+      "intro_ja": "ただし、T.T. STARのマネジメントは 今まで通り私が担当します。",
+      "intro_ko": "단, T.T. STAR의 관리는 여전히 제가 합니다."
+    },
+    "481": {
+      "desc_zh": "妮姬运输部队成员，现与利弗林一同编入特别行动小队，负责运输物资、支援探路，也常在水晶区域为队伍带路。\n她与利弗林是多年的好友，曾一同参加早期的地面探索；说话略带迟疑、行事谨慎，习惯先问清缘由再行动，得知对方有所隐瞒时，仍选择理解并试图查明真相。",
+      "desc_en": "A Nikke of the transport unit, now assigned with Liveryn to the Special Operations squad. She transports supplies, supports scouting, and often guides the team through crystal zones.\nShe and Liveryn have been close friends for years, having joined early ground expeditions together. Hesitant in speech and cautious in action, she prefers to learn the reason behind things first; when a friend keeps something from her, she still tries to understand and uncover the truth.",
+      "desc_ja": "輸送部隊のニケ。現在はリヴァリンとともに特別作戦小隊に編入され、物資輸送と偵察支援を担い、水晶区域では隊の先導も務める。\nリヴァリンとは長年の親友で、初期の地上探索を共にした。口調はややためらいがちで慎重、物事の理由を確かめてから動く。友人が何かを隠していても、理解しようとし、真相を確かめようとする。",
+      "desc_ko": "수송 부대 소속 니케. 현재 리버린과 함께 특별작전 소대에 배속되어 물자 수송과 정찰 지원을 맡고, 수정 구역에서 대원들을 자주 안내한다.\n리버린과는 오랜 친구로 초기 지상 탐사를 함께했다. 말투는 다소 머뭇거리고 행동은 신중하며, 일의 이유를 먼저 확인하려 한다. 친구가 무언가를 숨겨도 이해하려 하고 진실을 밝히려 한다.",
+      "intro_zh": "和利弗林……是好朋友。",
+      "intro_en": "and I'm a friend of Liveryn.",
+      "intro_ja": "リヴァリンとは…友人です。",
+      "intro_ko": "리버린이랑… 친구예요."
+    },
+    "490": {
+      "desc_zh": "巨锤&铁钻部队的矿工妮姬，力气过人，擅长以巨锤破开岩层与铁门，为探索队开路清障。\n她因需要工作而报名参加水晶区域探索，与德里尔林同队，并与电工伊莱格合作调查水晶；性格直率务实，愿担风险，也怕错过新发现，对同伴颇为信任。",
+      "desc_en": "A miner Nikke of the Hammer & Drill unit. With her exceptional strength, she breaks through rock layers and iron doors with her hammer, clearing the way for exploration teams.\nShe joined the crystal-zone expedition because she needed the work, serves alongside Drilley, and studies the crystal with the electrician Elegg. Blunt and practical, she takes on risky tasks and fears missing new discoveries, while trusting her comrades.",
+      "desc_ja": "「ハンマー＆ドリル」部隊の鉱夫ニケ。並外れた力でハンマーを振るい、岩層や鉄の扉を打ち破って探索隊の道を切り開く。\n仕事が必要で水晶区域の探索に志願し、ドリリーと同じ隊で行動、電気工のエレグとともに水晶を調査する。率直で現実的、危険な役も引き受け、新しい発見を逃すことを恐れる一方、仲間を信頼している。",
+      "desc_ko": "'해머 앤 드릴' 부대의 광부 니케. 남다른 힘으로 해머를 휘둘러 암반과 철문을 부수며 탐사대의 길을 연다.\n일이 필요해 수정 구역 탐사에 지원했고, 드릴리와 같은 부대에서 활동하며 전기공 일레그와 함께 수정을 조사한다. 직설적이고 현실적이며 위험한 역할도 맡고 새 발견을 놓칠까 걱정하면서도 동료를 신뢰한다.",
+      "intro_zh": "如果我察觉到有危险的话，我一定会告诉你们的。到时候请帮助我。",
+      "intro_en": "If I feel the situation is critical, I'll tell you, and we can do what's necessary when the time comes.",
+      "intro_ja": "ヤバそうになったら必ず言うっす。 その時手伝ってくださいっす。",
+      "intro_ko": "위험해질 것 같으면 꼭 얘기하겠슴다. 그땐 도와주십쇼."
+    }
+  }
+}

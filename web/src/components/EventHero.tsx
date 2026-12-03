@@ -1,10 +1,11 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { StoryDetail } from '../data'
 import { pickLang, useLang } from '../lang'
-import { fmt, useUI } from '../ui'
+import { fmt, useUI, type UIKey } from '../ui'
 
 /**
- * 剧情主视觉卡片（主线 / 活动章节目录页顶部）。
+ * 剧情主视觉卡片（主线 / 活动 / 支线故事章节目录页顶部）。
  *
  * 游戏开屏页在客户端里是「分层贴图 + Timeline」，但 Timeline 只驱动几个组节点
  * （board_camera / board_title / 粒子），贴图之间是刚性跟随。之前按层各自动
@@ -34,10 +35,12 @@ export default function EventHero({
   detail,
   slug,
   cover,
+  summary,
 }: {
   detail: StoryDetail
   slug: string | null
   cover?: string | null
+  summary?: string
 }) {
   // 专属 poster 优先，否则用剧情封面 CG；两者都无则 art = null
   const art = slug
@@ -48,13 +51,38 @@ export default function EventHero({
   const { lang } = useLang()
   const t = useUI()
   const locTitle = pickLang(lang, detail.title, detail.titles?.en, detail.titles?.ko, detail.titles?.ja)
-  const kicker = detail.cat === 'main' ? t('cat_main') : t('cat_event')
+  const kicker = t(`cat_${detail.cat}` as UIKey)
   const firstChapter = detail.segments[0]
-  const preview = (firstChapter?.l ?? [])
+  // 简介目前只有简体中文：中文界面优先展示，其他语言回退到首段摘录
+  const hasSummary = lang === 'zh' && Boolean(summary?.trim())
+  const preview = hasSummary ? summary!.trim() : (firstChapter?.l ?? [])
     .map((row) => pickLang(lang, row?.[2] ?? '', row?.[3], row?.[4], row?.[5]).replace(/\n/g, ' '))
     .filter(Boolean)
     .join(' ')
     .slice(0, 108)
+
+  // 简介默认只展示 4 行；只有确实被截断时才出现展开按钮
+  const ledeRef = useRef<HTMLParagraphElement | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+
+  useEffect(() => {
+    setExpanded(false)
+    setOverflows(false)
+  }, [detail.id])
+
+  useEffect(() => {
+    const el = ledeRef.current
+    if (!el || !hasSummary) return
+    const measure = () => {
+      if (expanded) return
+      setOverflows(el.scrollHeight > el.clientHeight + 2)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [preview, expanded, hasSummary])
 
   return (
     <section className={`event-hero${art ? '' : ' no-art'}`} aria-label={fmt(t('hero_card_aria'), { n: locTitle })}>
@@ -74,7 +102,23 @@ export default function EventHero({
           <span>{detail.segments.reduce((a, s) => a + s.l.length, 0)} {t('unit_lines')}</span>
           <span>{t('hero_text_lang')}</span>
         </div>
-        {preview && <p className="eh-lede">{preview}…</p>}
+        {preview && (hasSummary ? (
+          <div className={`eh-lede-wrap${expanded ? ' open' : ''}`}>
+            <p ref={ledeRef} className="eh-lede full">{preview}</p>
+            {overflows && (
+              <button
+                type="button"
+                className="cast-toggle"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((v) => !v)}
+              >
+                {expanded ? t('story_cast_collapse') : t('story_cast_expand')}
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="eh-lede">{preview}…</p>
+        ))}
         <div className="eh-actions">
           <Link className="btn primary" to={`/story/${detail.id}?ch=0`}>{t('story_start')}</Link>
           {detail.id === 663 && (

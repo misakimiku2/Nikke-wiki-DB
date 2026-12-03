@@ -186,6 +186,28 @@ def main():
             "speaker": sp,
             "hasDesc": bool(has_desc),
         })
+
+    # NPC 补充介绍：游戏内没有档案文本的剧情 NPC，按剧情原文整理
+    npc_path = os.path.join(ROOT, "build", "npc_profiles.json")
+    if os.path.exists(npc_path):
+        with open(npc_path, encoding="utf-8") as f:
+            profiles = json.load(f).get("items", {})
+        by_id = {c["id"]: c for c in chars}
+        for cid_s, p in profiles.items():
+            c = by_id.get(int(cid_s))
+            if not c:
+                continue
+            for key, col in (("desc_zh", "desc"), ("desc_en", "descEn"),
+                             ("desc_ja", "descJa"), ("desc_ko", "descKo"),
+                             ("intro_zh", "intro"), ("intro_en", "introEn"),
+                             ("intro_ja", "introJa"), ("intro_ko", "introKo")):
+                val = (p.get(key) or "").strip()
+                # 介绍正文只补空；引言在显式提供时允许覆盖占位符/身份描述
+                if val and (col.startswith("intro") or not c.get(col)):
+                    c[col] = val
+            if c["desc"]:
+                c["hasDesc"] = True
+
     dump("characters.json", {
         "total": len(chars),
         "withDesc": sum(1 for c in chars if c["hasDesc"]),
@@ -400,6 +422,16 @@ def main():
             return out or None
         return None
 
+    # 剧情简介（通读全文后撰写，build/story_summaries.json）
+    summaries = {}
+    summ_path = os.path.join(ROOT, "build", "story_summaries.json")
+    if os.path.exists(summ_path):
+        with open(summ_path, encoding="utf-8") as f:
+            for k, v in json.load(f).get("items", {}).items():
+                s = (v.get("summary") or "").strip()
+                if s:
+                    summaries[int(k)] = s
+
     units = []
     for (uid, cat, label, bucket, title, ch, segs, lines, source) in con.execute("""
         SELECT id, category, category_label, bucket, title, chapter_no,
@@ -421,6 +453,8 @@ def main():
         titles = unit_titles4(cat, bucket, title, ch)
         if titles:
             unit["titles"] = titles
+        if uid in summaries:
+            unit["summary"] = summaries[uid]
         units.append(unit)
 
     # 主线个别章节脚本里没有 CG（第1/5/18/25章），借相邻章节封面兜底
@@ -556,8 +590,7 @@ def main():
     # ---- 首页统计 ----
     stats = {
         "characters": con.execute("SELECT COUNT(*) FROM character_entries").fetchone()[0],
-        "charactersWithDesc": con.execute(
-            "SELECT COUNT(*) FROM character_entries WHERE has_desc=1").fetchone()[0],
+        "charactersWithDesc": sum(1 for c in chars if c["hasDesc"]),
         "lines": con.execute("SELECT COUNT(*) FROM story_lines").fetchone()[0],
         "units": con.execute("SELECT COUNT(*) FROM story_units").fetchone()[0],
         "segments": con.execute("SELECT COUNT(*) FROM story_segments").fetchone()[0],

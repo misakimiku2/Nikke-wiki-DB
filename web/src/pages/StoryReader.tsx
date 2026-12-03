@@ -780,11 +780,12 @@ export default function StoryReader() {
         </div>
 
         <div className="reader-body chapters">
-          {(detail.cat === 'main' || detail.cat === 'event') && (
+          {(detail.cat === 'main' || detail.cat === 'event' || detail.cat === 'side_story') && (
             <EventHero
               detail={detail}
               slug={eventHeroSlug(detail.id)}
               cover={index.find((u) => u.id === detail.id)?.cover}
+              summary={index.find((u) => u.id === detail.id)?.summary}
             />
           )}
           {cast.length > 0 && (
