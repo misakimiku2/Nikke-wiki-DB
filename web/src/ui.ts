@@ -362,6 +362,7 @@ const DICT = {
   cg_static_composite: ['静态合成', 'Static composite', '정적 합성', '静的合成'],
   cg_static_illust: ['静态插画', 'Static art', '정적 일러스트', '静的イラスト'],
   cg_live_model: ['实时模型', 'Live model', '라이브 모델', 'ライブモデル'],
+  cg_scene_stage: ['动态场景', 'Animated scene', '동적 장면', '動的シーン'],
   cg_cover_visual: ['封面主视觉', 'Cover key visual', '커버 키 비주얼', 'キービジュアル'],
   cg_annotate_saving: ['保存中…', 'Saving…', '저장 중…', '保存中…'],
   cg_annotate_fail: ['保存失败', 'Save failed', '저장 실패', '保存失敗'],

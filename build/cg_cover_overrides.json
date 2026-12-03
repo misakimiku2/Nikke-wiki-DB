@@ -731,7 +731,14 @@
   "160": "frame_EventScene_littlewitchtrick_01_0",
   "161": "skyontherock_cover",
   "163": "d05af053bca34c76",
-  "164": "74c73e2305e6fbfd",
+  "164": {
+    "h": "ext_acpu_part2",
+    "crop": {
+      "cx": 0.5,
+      "cy": 0.5,
+      "zoom": 1
+    }
+  },
   "165": "355e74382a64c8e1",
   "166": "237a544ff1df1939",
   "167": "452f82a0bc0d1b06",
@@ -899,7 +906,7 @@
   "321": "6366ec5b32240e36",
   "322": "815c41aa83e02930",
   "323": "71ee33d1b12683c7",
-  "324": "0d71ff92804f2d69",
+  "324": "ext_quiry_blindrudolph",
   "325": "11e733fe0f1f0e35",
   "326": "ba32596b1045e0b9",
   "327": "9ab7cf5114b6cc8d",
@@ -958,5 +965,14 @@
   "380": "c1b7b7d76bb711fb",
   "381": "1eba27e207ffffe5",
   "663": "frame_EventScene_marian_01_4",
-  "_note": "剧情卡封面手动指定：{\"剧情单元id\": \"封面图hash\"}，或 {\"剧情单元id\": {\"h\": \"hash\", \"crop\": {\"cx\": 0~1, \"cy\": 0~1, \"zoom\": ≥1}}}。crop 只存参数，封面图由 build/build_story_covers.py 从 manifest 已有的原图按 3:4 现裁，不新增 CG 图。外部上传图以 ext_ 开头，原图在 public/cover_src/，尺寸在 public/data/cover_sources.json。由 /story/covers 编辑后台（dev）写入。"
+  "_note": "剧情卡封面手动指定：{\"剧情单元id\": \"封面图hash\"}，或 {\"剧情单元id\": {\"h\": \"hash\", \"crop\": {\"cx\": 0~1, \"cy\": 0~1, \"zoom\": ≥1}}}。crop 只存参数，封面图由 build/build_story_covers.py 从 manifest 已有的原图按 3:4 现裁，不新增 CG 图。外部上传图以 ext_ 开头，原图在 public/cover_src/，尺寸在 public/data/cover_sources.json。由 /story/covers 编辑后台（dev）写入。",
+  "162": {
+    "h": "ext_acpu_part1",
+    "crop": {
+      "cx": 0.5,
+      "cy": 0.5,
+      "zoom": 1
+    }
+  },
+  "190": "ext_bready_santastollen"
 }

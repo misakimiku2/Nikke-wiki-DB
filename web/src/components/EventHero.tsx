@@ -19,6 +19,11 @@ import { fmt, useUI } from '../ui'
  */
 const EVENT_HERO: Record<number, string> = {
   161: 'skyontherock',
+  // A.C.P.U.! HO HO HOLD IT!：PART1/PART2 共用同一张主视觉。
+  // 由 nikke_extract/scripts/compose_acpu_poster.py 从 event_enter 的 opening 分层合成
+  // （prefab 是长卷 + Timeline，运行期位置要拟合，不能直接按 RectTransform 排）。
+  162: 'acpuhohoholdit',
+  164: 'acpuhohoholdit',
 }
 
 export function eventHeroSlug(id: number): string | null {

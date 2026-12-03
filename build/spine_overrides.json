@@ -183,6 +183,10 @@
     "EventScene_wavetoyou_02": {
       "background": "black",
       "comment": "background 自动填充：上游 CG索引/动态CG背景对照.csv 的「建议背景」列"
+    },
+    "EventScene_acpuhohoholdit_02_quiry": {
+      "background": "/event/acpuhohoholdit/cg_bg.webp",
+      "comment": "活动首页背景板（窗外雪夜 + 光斑 + 水手服小人），由 nikke_extract/scripts/compose_acpu_cg_bg.py 从 story_event_acpuhohoholdit_part1 的 bg 层合成。窗框层暂未使用：bg_02 的玻璃区是不透明黑，游戏里靠 RectMask 把雪景裁进窗内，客户端没导出遮罩数据。"
     }
   }
 }

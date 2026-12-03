@@ -103,6 +103,23 @@ CN_FIRST_CHARS: list[dict] = [
 ]
 CN_FIRST_PREFIXES = {ch["prefix"] for ch in CN_FIRST_CHARS}
 
+# ---- 国际服表外角色（2026-12-03 圣诞活动限定换装卡）----
+# CharacterVoiceGroupTable 未收录，按本体同后缀条目克隆；音频与文本均在
+# ja/en/ko 池与 Locale_Character 里正常存在。
+#   c034 基里：眼花驯鹿 ← c033 基里
+#   c522 布蕾德：圣诞蛋糕 ← c520 布蕾德
+INTL_EXTRA_CHARS: list[dict] = [
+    {"prefix": "c034", "cid": 34, "ref": "c033"},
+    {"prefix": "c522", "cid": 522, "ref": "c520"},
+]
+INTL_EXTRA_CHAR = {ch["prefix"]: ch["cid"] for ch in INTL_EXTRA_CHARS}
+
+# 国际服表外皮肤（同一天更新）：语音分组表未收录，克隆本体同后缀条目。
+#   c280_02 罗珊娜「纱隐牡丹」← c280
+#   c030_03 米兰达「锦衣藏徽」← c030
+INTL_SKIN_SETS = ["c280_02", "c030_03"]
+INTL_SKIN_CHAR = {"c280_02": 280, "c030_03": 30}
+
 sys.path.insert(0, str(SRC / "scripts"))
 import export_cg_v2 as v2  # noqa: E402
 import UnityPy  # noqa: E402
@@ -273,10 +290,15 @@ def synthesize_records(recs: list[dict]) -> list[dict]:
             rec["title"] = title
         out.append(rec)
 
-    for pref in CN_SKIN_SETS:
+    for pref in CN_SKIN_SETS + INTL_SKIN_SETS:
         base_pref = pref.rsplit("_", 1)[0]
         for suffix, base in sorted(by_prefix.get(base_pref, {}).items()):
             add(pref, suffix, base=base)
+    # 国际服表外角色：克隆本体记录（含登录语音）
+    for ch in INTL_EXTRA_CHARS:
+        for suffix, base in sorted(by_prefix.get(ch["ref"], {}).items()):
+            add(ch["prefix"], suffix, base=base)
+        add(ch["prefix"], "titlecall_1", title="登录", cat="title")
     for pref in sorted(set(by_prefix) | set(CN_SKIN_SETS)):
         add(pref, "titlecall_1", title="登录", cat="title")
     for ch in CN_FIRST_CHARS:
@@ -645,7 +667,10 @@ def main():
 
     def resolve_any(pref: str) -> int | None:
         r = resolve(pref)
-        return r if r is not None else CN_SKIN_CHAR.get(pref)
+        if r is not None:
+            return r
+        return (CN_SKIN_CHAR.get(pref) or INTL_EXTRA_CHAR.get(pref)
+                or INTL_SKIN_CHAR.get(pref))
 
     chars = sorted({resolve_any(r["prefix"]) for r in recs if resolve_any(r["prefix"]) is not None})
     if args.only:
