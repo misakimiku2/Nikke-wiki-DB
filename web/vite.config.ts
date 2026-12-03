@@ -41,7 +41,11 @@ const MERGES_NOTE =
  * gen_cg_merges.mjs 里写死的人工规则（保持同步）：这些组重跑生成器会被还原，
  * 图集编辑器（/cg/albums）把它们当作只读展示。
  */
-const GEN_MANUAL_MERGES: string[] = ['EventScene_Chap_04_01']
+const GEN_MANUAL_MERGES: string[] = [
+  'EventScene_Chap_04_01',
+  'EventScene_acpuhohoholdit_02_1',
+  'EventScene_acpuhohoholdit_03_1',
+]
 
 /** 扫 public/spine 的 CG 模型图集贴图页，返回自动合并组的主 CG 名（gen_cg_merges.mjs 的自动规则同款） */
 function autoMergeCovers(): string[] {

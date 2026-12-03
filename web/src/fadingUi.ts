@@ -2,7 +2,7 @@
  *  编辑器产出的 Layout 是纯 JSON：画布 + 若干绝对定位图层（图片 / 文字 / 色块）。
  *  同一份 JSON 既能驱动编辑器预览，也能导出成可直接贴进 fading.css 的 CSS。 */
 
-export type LayerKind = 'image' | 'text' | 'rect'
+export type LayerKind = 'image' | 'text' | 'rect' | 'spine'
 
 export interface LayerBase {
   id: string
@@ -25,6 +25,12 @@ export interface LayerBase {
   radius: number
   /** 所属组名（空字符串=独立层）。同组图层一起移动、一起折叠显示 */
   group: string
+  /**
+   * 变换原点（0~1，相对自身宽高）：旋转围绕它，缩放时也保持它在画布上的位置不动。
+   * 缺省 / undefined = 中心 (0.5, 0.5)，与旧布局完全兼容。
+   */
+  pivotX?: number
+  pivotY?: number
 }
 export interface ImageLayer extends LayerBase {
   kind: 'image'
@@ -56,7 +62,13 @@ export interface RectLayer extends LayerBase {
   color: string
   border: string
 }
-export type Layer = ImageLayer | TextLayer | RectLayer
+/** 实时 Spine 模型图层（只给动态 CG 场景编辑器用；小游戏 UI 不会产生这种图层） */
+export interface SpineLayer extends LayerBase {
+  kind: 'spine'
+  /** 模型名，对应 public/spine/<model>/ */
+  model: string
+}
+export type Layer = ImageLayer | TextLayer | RectLayer | SpineLayer
 
 export interface FadingLayout {
   version: number
@@ -263,6 +275,9 @@ export function exportCss(layout: FadingLayout): string {
     } else if (l.kind === 'rect') {
       out.push(`  background: ${l.color};`)
       if (l.border) out.push(`  border: ${l.border};`)
+    } else if (l.kind === 'spine') {
+      // 实时模型没法导出成 CSS，留个占位注释，由页面组件渲染
+      out.push(`  /* spine model: ${l.model} */`)
     } else {
       out.push(`  color: ${l.color};`,
         `  font-size: ${l.fontSize}px;`,

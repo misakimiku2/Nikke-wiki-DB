@@ -64,6 +64,8 @@ def load_merge_groups():
     for cover, members in raw.items():
         if not isinstance(members, list):
             continue  # 跳过 _note 之类的说明字段
+        if cover.startswith("_"):
+            continue  # _hidden 是完全隐藏名单，不是一个集，不该参与区间分组
         for name in [cover] + members:
             groups[name] = cover
     return groups
@@ -229,6 +231,57 @@ def main():
     print(f"有关联的 CG：{len(out_links)} 个，段落条目 {n_entries} 条")
     print(f"  四语回填：台词 {n_l4} / 说话人 {n_s4} / 段名 {n_p4}")
 
+    # 人工覆盖（build/cg_overrides.json）：场景 CG 的尺寸与剧情归属。
+    # storyFrom 只把另一条 CG 的 links 复制给本条目，供查看器的「N 处剧情」计数与跳转；
+    # 数据库 cg_links 不动，剧情阅读器仍按原始条目名取图，不受影响。
+    cg_overrides = {}
+    ov_path = os.path.join(ROOT, "build", "cg_overrides.json")
+    if os.path.exists(ov_path):
+        with open(ov_path, encoding="utf-8") as f:
+            cg_overrides = {k: v for k, v in json.load(f).items()
+                            if not k.startswith("_") and isinstance(v, dict)}
+    for name, ov in cg_overrides.items():
+        src = ov.get("storyFrom")
+        if src and src in out_links and name not in out_links:
+            out_links[name] = out_links[src]
+
+    # storyTo：人工把某些 CG 归到指定剧情单元。小游戏过场图这类素材在台词里
+    # 没有 CG 转场标记，数据库里自然没有 cg_links；但它们是活动的一部分，
+    # 需要在图鉴里归入该活动而不是「未关联剧情」。只写 cg_index.json。
+    for name, ov in cg_overrides.items():
+        unit_id = ov.get("storyTo")
+        if not unit_id or unit_id in out_links:
+            continue
+        unit_id = int(unit_id)
+        for sid, (uid, stitle, lcount, base, gkey) in seg_meta.items():
+            if uid != unit_id:
+                continue
+            sp, txt = first_line.get(sid, ("", ""))[:2]
+            entry = {
+                "u": uid,
+                "i": base,
+                "s": sp,
+                "t": (txt or "")[:120],
+                "p": stitle,
+                "n": max(1, lcount),
+            }
+            fl = first_line.get(sid)
+            if fl and all(fl[2:]) and (fl[1] or "")[:120] == entry["t"]:
+                entry["l4"] = {"en": fl[2], "ko": fl[3], "ja": fl[4]}
+                n_l4 += 1
+            nm = char_names.get(sp)
+            if nm and all(nm.values()):
+                entry["s4"] = nm
+                n_s4 += 1
+            loc4 = locale_titles.get(f"{gkey}_title") if gkey else None
+            if loc4 and all(loc4.get(l) for l in ("en", "ko", "ja")) \
+                    and loc4.get("zh") == stitle:
+                entry["p4"] = {l: loc4[l] for l in ("en", "ko", "ja")}
+                n_p4 += 1
+            out_links[name] = [entry]
+            n_entries += 1
+            break
+
     manifest = json.load(open(MANIFEST, encoding="utf-8"))
     covers = {n for (n,) in con.execute("SELECT name FROM cg_assets WHERE is_cover=1")}
     # d=1 表示「有实时 Spine 模型」。以前靠 public/dyn/*.webp 是否存在来判定，
@@ -284,6 +337,18 @@ def main():
             "h2": it.get("h") or 0,
             "l": len(out_links.get(it["name"], [])),
         }
+        ov = cg_overrides.get(it["name"])
+        if ov:
+            # 场景 CG 不是原始插画：尺寸来自合成画布，不是图集页尺寸
+            if ov.get("w"):
+                item["w"] = int(ov["w"])
+            if ov.get("h"):
+                item["h2"] = int(ov["h"])
+            if ov.get("role"):
+                item["g"] = 1      # g=1：多模型合成的动态场景，查看器显示场景标签
+            if ov.get("imgHash"):
+                # 合成图有自己的三档图，用它顶掉零件摊平图（图集页）的 hash
+                item["h"] = ov["imgHash"]
         if it["name"] in covers:
             item["k"] = 1          # k=1：人工标注为活动封面/主视觉，不是剧情 CG
         if it["name"] in spine_models:

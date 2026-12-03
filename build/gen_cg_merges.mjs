@@ -40,7 +40,33 @@ for (const dir of fs.readdirSync(spineDir)) {
 // 背景的两个时刻帧（直升机移动/烟雾变浓），游戏里垫在人物层下轮播。
 const MANUAL = {
   EventScene_Chap_04_01: ['EventScene_Chap_04_02', 'EventScene_Chap_04_03'],
+  // 下半：_03 还没合成，仍是剧情静态插画 + 两个待用的部件模型
+  EventScene_acpuhohoholdit_03_1: [
+    'EventScene_acpuhohoholdit_03_kiri',
+    'EventScene_acpuhohoholdit_03_rosanna',
+  ],
 }
+
+/**
+ * 完全隐藏（不属于任何集）：这些是拼装动态场景用的部件模型，脱离布局就是
+ * 一张透明底的单人立绘，没有独立展示价值。图鉴/目录/搜索/相似画集里全都
+ * 不出现；直接 URL 仍可访问，public/spine 下也仍有可播放的模型。
+ * 与 MANUAL 的区别：MANUAL 的成员能在所属集的「相似画集」里看到，这里不能。
+ */
+const HIDDEN = [
+  'EventScene_acpuhohoholdit_02_bready',
+]
+
+/**
+ * 已废弃的人工条目：历史 cg_merges.json 里存在、但现在不该再有的主键。
+ * 上面的 kept 逻辑会把旧人工条目原样保留，所以必须显式声明才能清掉。
+ */
+const DROP = new Set([
+  // 改由 _02_quiry 自己当封面（合成场景），_02_1 回归普通插画
+  'EventScene_acpuhohoholdit_02_1',
+  // _02_quiry 现在是一件独立作品，不再有任何成员
+  'EventScene_acpuhohoholdit_02_quiry',
+])
 
 // 已有文件里的人工条目：保留那些自动扫描不会产出的键值（重跑不丢手工维护）
 const outPath = path.join(root, 'build', 'cg_merges.json')
@@ -52,11 +78,12 @@ try {
 }
 const kept = {}
 for (const [k, v] of Object.entries(prev)) {
-  if (k.startsWith('_') || auto[k]) continue
+  if (k.startsWith('_') || auto[k] || DROP.has(k)) continue
   kept[k] = v
 }
 
 const merges = { ...kept, ...auto, ...MANUAL }
+if (HIDDEN.length) merges._hidden = HIDDEN
 const sorted = Object.fromEntries(Object.keys(merges).sort().map((k) => [k, merges[k]]))
 const note = '主 CG（封面）→ 随它收录的条目（图集贴图页 / 动态背景帧 / 连图集的其它帧）。这些条目不再作为独立作品出现在图鉴、目录、搜索与上一张/下一张里，直接 URL 仍可访问；剧情阅读器按原始条目名取图，不受影响。由 build/gen_cg_merges.mjs 生成并合并保留人工条目（人工分类表直接写进本文件即可，重跑不会丢）。'
 fs.writeFileSync(outPath, JSON.stringify({ _note: note, ...sorted }, null, 2) + '\n')

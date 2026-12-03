@@ -161,6 +161,12 @@
   "EventScene_GoldenCoinRush_01_1": [
     "EventScene_GoldenCoinRush_01_2"
   ],
+  "EventScene_GoldenCoinRush_02": [
+    "EventScene_Goldencoinrush_02"
+  ],
+  "EventScene_GoldenCoinRush_05_1": [
+    "EventScene_GoldenCoinRush_05_2"
+  ],
   "EventScene_MaidInValentine_01": [
     "EventScene_MaidInValentine_01_2"
   ],
@@ -197,6 +203,10 @@
     "EventScene_OverZone_08_1",
     "EventScene_OverZone_08_2",
     "EventScene_OverZone_opening02_cut05"
+  ],
+  "EventScene_OverZone_09": [
+    "EventScene_OverZone_09_1",
+    "EventScene_OverZone_09_2"
   ],
   "EventScene_ProjectMatis_05_2": [
     "EventScene_ProjectMatis_05_3"
@@ -247,6 +257,16 @@
   ],
   "EventScene_absolute_02_2": [
     "EventScene_absolute_02_1"
+  ],
+  "EventScene_acpuhohoholdit_02_1": [
+    "EventScene_acpuhohoholdit_02_2"
+  ],
+  "EventScene_acpuhohoholdit_03_1": [
+    "EventScene_acpuhohoholdit_03_kiri",
+    "EventScene_acpuhohoholdit_03_rosanna"
+  ],
+  "EventScene_acpuhohoholdit_09": [
+    "EventScene_acpuhohoholdit_09_2"
   ],
   "EventScene_arkguardian_11_1": [
     "EventScene_arkguardian_11_2",

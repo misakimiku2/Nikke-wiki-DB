@@ -157,6 +157,14 @@ export type SpinePlayerProps = {
    * （setAnim / playOnce / seek 都会广播到含该动画的层），实现三层同时变身。
    */
   layerNames?: { bg?: string; fg?: string }
+  /**
+   * 取景时把额外层一起算进包围盒。
+   * `layerNames` 默认按主模型的包围盒 fit，适合「主角色 + 场景/帘子」这种
+   * 主模型本来就占满画面的情况。但有些 CG 是**同一世界坐标里的多个独立角色模型**
+   * （如 A.C.P.U.! HO HO HOLD IT! 的 _02_quiry + _02_bready：两人各有自己的 bounds，
+   * 相距 1300 多世界单位），按主模型 fit 会把旁边的角色整块切出画面。
+   */
+  fitLayers?: boolean
 }
 
 async function fetchOK(url: string): Promise<Response> {
@@ -308,7 +316,7 @@ function collectSlotCenters(skeleton: any): Array<[number, number]> {
 export default function SpinePlayer({
   name, dir = 'spine', className = '', controls = true, onReady, onTick, onView, onError, controllerRef,
   backgroundSrc, fitMode = 'contain', hideShadows, sceneBg, sceneBg2, sceneBg3, sceneBg4, pickDefaultAnim, extra, calib, layerNames,
-  bgSegment,
+  fitLayers, bgSegment,
 }: SpinePlayerProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -632,7 +640,18 @@ export default function SpinePlayer({
           const results = await Promise.all(specs.map(async (s) => {
             try {
               const L = await loadLayer(layerFolder + s.nm + '/', s.nm)
-              return { ...L, z: s.z, animSet: new Set(L.data.animations.map((a: any) => a.name)) }
+              const animSet = new Set<string>(L.data.animations.map((a: any) => a.name))
+              // 纯背景层（如 c280_02_bg 只有 bg_idle）：与主模型没有同名动画，
+              // 同步广播永远不会命中，会停在 setup pose（猫等小件不动）。
+              // 这类层固定循环自己的 bg_idle，交给 fixedAnim 机制跳过同步。
+              const solo = animSet.has('bg_idle') && !animNames.some((n) => animSet.has(n))
+              if (solo) {
+                L.state.setAnimation(0, 'bg_idle', true)
+                L.state.update(0)
+                L.state.apply(L.skeleton)
+                L.skeleton.updateWorldTransform()
+              }
+              return { ...L, z: s.z, animSet, fixedAnim: solo ? 'bg_idle' : undefined }
             } catch (e) {
               console.warn('[SpinePlayer] 额外图层加载失败:', s.nm, e)
               return null
@@ -1070,6 +1089,24 @@ export default function SpinePlayer({
             bh = Math.max(1, size.y)
             cx0 = offset.x + bw / 2
             cy0 = offset.y + bh / 2
+            // 多角色 CG：同坐标系的若干独立模型要一起取景，否则主模型会把同伴切掉
+            if (fitLayers && extraLayers.length) {
+              let x0 = offset.x
+              let y0 = offset.y
+              let x1 = offset.x + bw
+              let y1 = offset.y + bh
+              for (const L of extraLayers) {
+                L.skeleton.getBounds(offset, size, [])
+                x0 = Math.min(x0, offset.x)
+                y0 = Math.min(y0, offset.y)
+                x1 = Math.max(x1, offset.x + size.x)
+                y1 = Math.max(y1, offset.y + size.y)
+              }
+              bw = Math.max(1, x1 - x0)
+              bh = Math.max(1, y1 - y0)
+              cx0 = x0 + bw / 2
+              cy0 = y0 + bh / 2
+            }
           }
         }
         // 场景背景板：安静半场典型范围 ×1.15（max 维度），中心=典型中心——

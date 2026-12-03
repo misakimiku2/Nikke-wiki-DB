@@ -1296,6 +1296,7 @@ export async function loadSpineOverrides(): Promise<Record<string, SpineOverride
     新增角色只需在这里加一条，SpinePlayer 会自动加载并同步。 */
 const LAYERED_MODELS: Record<string, { bg?: string; fg?: string }> = {
   c515_00: { bg: 'c515_00_bg', fg: 'c515_00_fg' }, // 灰姑娘:琉璃波光（更衣帘转场）
+  c280_02: { bg: 'c280_02_bg' }, // 罗珊娜:纱隐牡丹（钢琴/屏风/黑猫背景层）
 }
 export function layerConfigFor(name: string): { bg?: string; fg?: string } | undefined {
   return LAYERED_MODELS[name]
@@ -1517,6 +1518,7 @@ export function visibleCgs(
   }
   for (const list of Object.values(merges)) {
     if (!Array.isArray(list)) continue // 跳过 _note 之类的说明字段
+    // 值里的条目一律从浏览序列移除：_hidden（完全隐藏）与被并入某集的成员同款处理
     for (const n of list) hidden.add(n)
   }
   return items.filter((it) => !hidden.has(it.n))
@@ -1532,6 +1534,7 @@ export function setMembersOf(
   merges: Record<string, string[]> | undefined,
   name: string,
 ): string[] {
+  if (name.startsWith('_')) return []   // _hidden / _note 之类是保留键，不是集
   const list = merges?.[name]
   return Array.isArray(list) ? list : []
 }
@@ -1542,6 +1545,7 @@ export function coverOf(
   name: string,
 ): string | null {
   for (const [cover, list] of Object.entries(merges || {})) {
+    if (cover.startsWith('_')) continue  // _hidden 不是集，别拿它当封面名
     if (Array.isArray(list) && list.includes(name)) return cover
   }
   return null

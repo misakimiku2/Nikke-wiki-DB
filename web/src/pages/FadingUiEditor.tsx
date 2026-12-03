@@ -1238,6 +1238,10 @@ export default function FadingUiEditor() {
     if (l.kind === 'rect') {
       return { ...common, background: l.color, border: l.border || undefined }
     }
+    if (l.kind === 'spine') {
+      // 小游戏 UI 不会产生 spine 图层，这里只为类型收窄（场景编辑器共用这套类型）
+      return { ...common, overflow: 'hidden' }
+    }
     return {
       ...common,
       display: 'flex', alignItems: 'center',

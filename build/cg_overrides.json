@@ -1,0 +1,37 @@
+{
+  "_note": "CG 索引的单条覆盖（人工维护，随仓库入库）。用途：人工拼好的动态场景 CG 不是一张原始插画，它的尺寸取决于场景画布、剧情归属也借用它所还原的那张静态 CG。字段：w/h = 覆盖 manifest 里记录的图集页尺寸；storyFrom = 复用另一条 CG 的剧情链接（只写进 cg_index.links 供查看器跳转与计数，绝不改动数据库 cg_links，剧情阅读器不受影响）；role = 展示标签，scene 表示「多模型合成的动态场景」。imgHash = 用合成图生成的 hash（public/img/{s,m,l}/ 下同名三档），覆盖 manifest 里图集页的 hash，让图鉴缩略图/查看器显示合成后的画面而不是零件摊平图。storyTo = 没有台词 CG 标记、但属于某剧情单元的素材（如小游戏过场图），人工给它指定单元 ID，让它出现在该活动的图鉴分组里；只写 cg_index.links，不改数据库。由 build/export_cg.py 读取。",
+  "EventScene_acpuhohoholdit_02_quiry": {
+    "w": 1080,
+    "h": 1080,
+    "storyFrom": "EventScene_acpuhohoholdit_02_1",
+    "role": "scene",
+    "imgHash": "2fc2084e43596ed1"
+  },
+  "mechapatroldrift_cutscene_01": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_02": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_03": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_04": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_05": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_06": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_07": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_08": {
+    "storyTo": 163
+  },
+  "mechapatroldrift_cutscene_09": {
+    "storyTo": 163
+  }
+}

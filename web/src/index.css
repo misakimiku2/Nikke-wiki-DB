@@ -4697,3 +4697,50 @@ body.immersive-mode .cv-shell .cv-main {
 .sc-external-row button:disabled { opacity: .4; cursor: not-allowed; }
 .sc-external-row > span { opacity: .55; font-size: 11px; }
 .sc-toast.bad { background: #b3122f; color: #fff; }
+
+/* ---- 动态 CG 场景舞台（按 cg_scene_layout.json 渲染多图 + 多模型） ---- */
+.cgscene-fit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.cgscene-stage {
+  position: relative;
+  flex: none;
+  transform-origin: center center;
+}
+.cgscene-img {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.cgscene-spine {
+  position: absolute;
+}
+/* 场景里模型是画面的一部分，不该自己吃掉拖拽/滚轮（编辑器里同理） */
+.cgscene-spine,
+.cgscene-spine canvas,
+.cgscene-img {
+  pointer-events: none;
+}
+/* 整张场景可以拖动平移；双击复位 */
+.cgscene-fit {
+  cursor: grab;
+  touch-action: none;
+}
+.cgscene-fit.is-dragging {
+  cursor: grabbing;
+}
+/* 场景覆盖层：盖在原有单模型舞台之上 */
+.cv-scene {
+  position: absolute;
+  inset: 0;
+  /* 盖住静态层(1)与单模型层(2)，但不能压住舞台工具栏(5)——否则左上角的
+     面板按钮会被挡掉，看起来像「功能少了一块」 */
+  z-index: 3;
+  background: #0b0d14;
+}
