@@ -28,6 +28,68 @@ export type Notice = {
 
 export const NOTICES: Notice[] = [
   {
+    slug: 'cast-lines-cover-burst-fix',
+    date: '2026-12-05',
+    tag: '数据',
+    title: {
+      zh: '换装与身份角色台词全面归位，个人剧情卡封面更新，三处大招空白修复',
+      en: 'Costume and alt-identity line counts fixed, story-card covers refreshed, three blank burst cut-ins repaired',
+      ko: '코스튬·정체성 캐릭터 대사 전면 정리, 개인 스토리 카드 커버 갱신, 버스트 컷인 3종 공백 수정',
+      ja: 'コスチューム・別人格キャラの台詞を全面修正、個人ストーリーカードのカバー更新、バーストカットイン3件の真っ白を修復',
+    },
+    thumb: '/img/l/2fc2084e43596ed1.webp',
+    body: [
+      {
+        zh: '台词统计改用客户端剧情立绘设置表归位：以前按说话人名字归并，换装 / 身份档案（如「基里：眼花驯鹿」「D：杀手妻子」）的台词恒为 0。现在由说话人决定归属、由剧情立绘决定形态，全站有明确说话人的台词为 400,431 / 486,438 条（82.3%）。其中莱伊 13 → 2,135、思凯 53 → 1,423、贝伊 140 → 2,017、席兹 0 → 850、D 4 → 1,281、K 0 → 1,645、D：杀手妻子 0 → 1,798。',
+        en: 'Line counts now come from the client’s scenario portrait setting table. Previously lines were joined by speaker name, so costume and alternate-identity profiles (Quiry: Blind Rudolph, D: Killer Wife and the like) always showed 0. Now the speaker decides who owns the line and the portrait decides which form is shown: 400,431 of 486,438 lines (82.3%) have a known speaker. Rei 13 → 2,135, Sky 53 → 1,423, Bay 140 → 2,017, Ziz 0 → 850, D 4 → 1,281, K 0 → 1,645, D: Killer Wife 0 → 1,798.',
+        ko: '대사 집계를 클라이언트의 시나리오 일러스트 설정표 기준으로 바꿨습니다. 기존에는 화자 이름으로 합쳐서 코스튬·정체성 프로필(키리 : 블라인드 루돌프, D : 킬러 와이프 등)의 대사가 늘 0이었습니다. 이제 화자가 귀속을, 일러스트가 형태를 결정하며, 화자가 명확한 대사는 486,438개 중 400,431개(82.3%)입니다. 라이 13 → 2,135, 스카이 53 → 1,423, 베이 140 → 2,017, 지즈 0 → 850, D 4 → 1,281, K 0 → 1,645, D : 킬러 와이프 0 → 1,798.',
+        ja: '台詞数はクライアントのシナリオ立ち絵設定テーブルから集計するようになりました。従来は話者名で結合していたため、コスチューム・別人格プロフィール（キリ：ブラインドルドルフ、D：キラーワイフなど）の台詞は常に0でした。話者が帰属を、立ち絵が形態を決める方式になり、話者が判明している台詞は486,438件中400,431件（82.3%）です。ライ 13 → 2,135、スカイ 53 → 1,423、ベイ 140 → 2,017、ジズ 0 → 850、D 4 → 1,281、K 0 → 1,645、D：キラーワイフ 0 → 1,798。',
+      },
+      {
+        zh: '剧情页「登场角色」同步修正：A.C.P.U.! HO HO HOLD IT! 里登场的是圣诞皮肤——基里：眼花驯鹿、布蕾德：圣诞蛋糕，不再并回本体档案，两人的 Wind 属性也一并补上。',
+        en: 'Featured characters on story pages are corrected as well: A.C.P.U.! HO HO HOLD IT! now lists the Santa costumes — Quiry: Blind Rudolph and Bready: Santa Stollen — instead of merging them into the base profiles, and their Wind element is filled in.',
+        ko: '스토리 페이지의 「등장 캐릭터」도 함께 수정했습니다: A.C.P.U.! HO HO HOLD IT!에는 산타 코스튬인 키리 : 블라인드 루돌프와 브래디 : 산타 슈톨렌이 표시되며, 본체 프로필로 합쳐지지 않습니다. 두 캐릭터의 Wind 속성도 추가했습니다.',
+        ja: 'ストーリーページの「登場キャラクター」も修正しました：A.C.P.U.! HO HO HOLD IT! に登場するのはサンタ衣装のキリ：ブラインドルドルフとブレッディ：サンタシュトーレンで、本体プロフィールに統合されなくなりました。両名のWind属性も補完しています。',
+      },
+      {
+        img: '/char/c034_00.webp',
+        cap: {
+          zh: '基里：眼花驯鹿（A.C.P.U.! HO HO HOLD IT! 圣诞皮肤）',
+          en: 'Quiry: Blind Rudolph — the Santa costume from A.C.P.U.! HO HO HOLD IT!',
+          ko: '키리 : 블라인드 루돌프 — A.C.P.U.! HO HO HOLD IT! 산타 코스튬',
+          ja: 'キリ：ブラインドルドルフ — A.C.P.U.! HO HO HOLD IT! のサンタ衣装',
+        },
+      },
+      {
+        img: '/char/c522_00.webp',
+        cap: {
+          zh: '布蕾德：圣诞蛋糕（A.C.P.U.! HO HO HOLD IT! 圣诞皮肤）',
+          en: 'Bready: Santa Stollen — the Santa costume from A.C.P.U.! HO HO HOLD IT!',
+          ko: '브래디 : 산타 슈톨렌 — A.C.P.U.! HO HO HOLD IT! 산타 코스튬',
+          ja: 'ブレッディ：サンタシュトーレン — A.C.P.U.! HO HO HOLD IT! のサンタ衣装',
+        },
+      },
+      {
+        zh: '妮姬个人与宝物剧情卡封面统一改为各自大招动画取帧（162 张），角色姿态与表情更完整，翻目录时更容易认人。此前因渲染源图空白而显示空卡的伊莎贝尔、麦斯威尔封面也一并修好。',
+        en: 'Personal and treasure story cards now use a frame taken from each Nikke’s burst animation (162 covers), so the pose and expression read better when browsing. The blank cards for Isabel and Maxwell — caused by an empty render source — are fixed too.',
+        ko: '니케 개인·보물 스토리 카드 커버를 각 캐릭터의 버스트 애니메이션에서 뽑은 프레임으로 통일했습니다(162장). 포즈와 표정이 더 잘 보여 목록에서 알아보기 쉽습니다. 렌더 원본이 비어 있어 빈 카드로 표시되던 이사벨과 맥스웰 커버도 함께 수정했습니다.',
+        ja: 'ニケの個人・宝物ストーリーカードのカバーを、各キャラのバーストアニメから切り出したフレームに統一しました（162枚）。ポーズと表情が伝わり、一覧で見分けやすくなります。レンダリング元が空で空白カードになっていたイサベルとマクスウェルのカバーも修正しました。',
+      },
+      {
+        zh: '大招动画修复：伊莎贝尔、麦斯威尔、艾可希雅三人的大招 cut-in 在 CG 查看器与角色页曾是一片空白——这三个骨架没有标记默认皮肤，播放器所有槽位都拿不到贴图。现已修复，对应的定格帧、封面与 CG 缩略图也全部重渲。',
+        en: 'Burst cut-in fix: the ultimate animations for Isabel, Maxwell and Exia used to show a blank canvas in the CG viewer and on their character pages — those three skeletons have no default skin, so the player could not bind any texture. Fixed now, and their stills, covers and CG thumbnails were re-rendered.',
+        ko: '버스트 컷인 수정: 이사벨, 맥스웰, 엑시아의 버스트 애니메이션이 CG 뷰어와 캐릭터 페이지에서 새하얀 화면으로 나왔습니다. 해당 스켈레톤에 기본 스킨이 지정되지 않아 플레이어가 어떤 텍스처도 붙이지 못했기 때문입니다. 수정과 함께 정지 프레임, 커버, CG 썸네일도 다시 렌더링했습니다.',
+        ja: 'バーストカットインの修復：イサベル、マクスウェル、エクシアのバーストアニメがCGビューアとキャラクターページで真っ白になっていました。この3つのスケルトンにはデフォルトスキンが設定されておらず、プレイヤーがテクスチャを一切割り当てられない状態でした。修復し、静止フレーム・カバー・CGサムネイルもすべて再レンダリングしています。',
+      },
+      {
+        zh: '剧情数据校正：ISLAND BREAKER 归入 WAVE TO YOU，VOLT 出处修正为 QUEEN\'S ORDER 第 4 章开头，清理 6 处残片污染与 RED ASH 重复段落。',
+        en: 'Story data clean-up: ISLAND BREAKER is filed under WAVE TO YOU, VOLT is traced back to the opening of QUEEN\'S ORDER chapter 4, and six fragments of polluted text plus duplicated RED ASH passages were removed.',
+        ko: '스토리 데이터 정정: ISLAND BREAKER를 WAVE TO YOU로 옮기고, VOLT의 출처를 QUEEN\'S ORDER 4장 도입부로 수정했으며, 파편 오염 6곳과 RED ASH 중복 문단을 정리했습니다.',
+        ja: 'ストーリーデータの修正：ISLAND BREAKER を WAVE TO YOU に移動し、VOLT の出典を QUEEN\'S ORDER 第4章冒頭に訂正、断片の混入6箇所と RED ASH の重複段落を整理しました。',
+      },
+    ],
+  },
+  {
     slug: 'marian-minigame-four-languages',
     date: '2026-11-26',
     tag: '功能',
