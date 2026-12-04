@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  loadCgIndex, loadSpineModels, loadStoryIndex, nf, visibleCgs,
-  type CgIndex, type CgItem, type StoryUnit,
+  loadCgIndex, loadCharSkillcut, loadCharStories, loadCharacters, loadSkillcutCgs,
+  loadSpineModels, loadStoryIndex, nf, visibleCgs,
+  type CgIndex, type CgItem, type Character, type CharStoriesData, type StoryUnit,
 } from '../data'
 import SpinePlayer, { type SpineController, type SpineStatus } from '../components/SpinePlayer'
 
@@ -58,6 +59,12 @@ export default function StoryCovers() {
   // 不能只靠 hash + crop 比较：动态 CG 换帧时 hash 根本不变。
   const [touched, setTouched] = useState(false)
   const [spine, setSpine] = useState<Set<string>>(new Set())
+  // 大招 cut-in 的 CG 条目名（EventScene_cXXX_YY_skillcut）：条目本身是静态渲染，
+  // 但 spine_skillcut/ 里有同名实时模型，可播动画抓帧
+  const [skillcutCgs, setSkillcutCgs] = useState<Set<string>>(new Set())
+  const [skIdx, setSkIdx] = useState<{ byChar: Record<string, string>; bySkin: Record<string, string> }>({ byChar: {}, bySkin: {} })
+  const [csData, setCsData] = useState<CharStoriesData>({})
+  const [chars, setChars] = useState<Character[]>([])
   const [modelName, setModelName] = useState<string | null>(null)
   const [spineStatus, setSpineStatus] = useState<SpineStatus | null>(null)
   const spineRef = useRef<SpineController | null>(null)
@@ -111,6 +118,10 @@ export default function StoryCovers() {
       loadStoryIndex().catch(() => [] as StoryUnit[]),
       loadCgIndex().catch(() => null),
       loadSpineModels().catch(() => new Set<string>()),
+      loadSkillcutCgs().catch(() => new Set<string>()),
+      loadCharSkillcut().catch(() => ({ items: [], bySkin: {}, byChar: {}, bgs: [], bg2s: [], bg3s: [], bg4s: [] })),
+      loadCharStories().catch(() => ({})),
+      loadCharacters().catch(() => []),
       fetch('/data/cover_sources.json')
         .then((r) => (r.ok ? r.json() : {}))
         .catch(() => ({} as Record<string, CoverSource>)),
@@ -118,11 +129,15 @@ export default function StoryCovers() {
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('no api'))))
         .then((m: { edits?: Record<string, Edit> }) => ({ edits: m.edits || {}, ok: true }))
         .catch(() => ({ edits: {} as Record<string, Edit>, ok: false })),
-    ]).then(([units, c, s, srcs, api]) => {
+    ]).then(([units, c, s, sk, skIdx2, csStories, chs, srcs, api]) => {
       if (!alive) return
       setIdx(units)
       setCg(c)
       setSpine(s)
+      setSkillcutCgs(sk)
+      setSkIdx({ byChar: skIdx2.byChar || {}, bySkin: skIdx2.bySkin || {} })
+      setCsData(csStories)
+      setChars(chs)
       setSources(srcs || {})
       if (api.ok) { setEdits(api.edits); setApiOk(true) }
       if (!saved) return
@@ -148,6 +163,29 @@ export default function StoryCovers() {
   }, [cg])
 
   const unit = useMemo(() => idx.find((u) => u.id === selId) || null, [idx, selId])
+
+  /** 当前动态模型 → 播放器参数：大招 cut-in 用 spine_skillcut 目录 + 去前缀模型名 */
+  const spineModel = useMemo(() => {
+    if (!modelName) return null
+    return skillcutCgs.has(modelName)
+      ? { name: modelName.slice('EventScene_'.length), dir: 'spine_skillcut' as const }
+      : { name: modelName, dir: 'spine' as const }
+  }, [modelName, skillcutCgs])
+
+  /** 个人剧情（nikke）自动定位该角色的大招 CG 条目，兜底手动封面用 */
+  const unitBurst = useMemo(() => {
+    if (!unit || unit.cat !== 'nikke' || !csData || !chars.length) return null
+    let cid: string | null = null
+    for (const [k, e] of Object.entries(csData)) {
+      if (e.stories?.some((st) => st.id === unit.id)) { cid = k; break }
+    }
+    if (!cid) return null
+    const code = chars.find((c) => c.id === Number(cid))?.code
+    if (!code) return null
+    // 基础款 skillcut 挂在 bySkin 的 <code>_00 键下；byChar 只有无皮肤段的角色
+    const model = skIdx.bySkin[`${code}_00`] || skIdx.byChar[code] || null
+    return model ? `EventScene_${model}` : null
+  }, [unit, csData, chars, skIdx])
 
   /** 该单元在剧情里出现过的 CG（按行序） */
   const linked = useMemo(() => {
@@ -195,10 +233,19 @@ export default function StoryCovers() {
     return visibleCgs(cg.items).filter((it) => (seen.has(it.h) ? false : (seen.add(it.h), true)))
   }, [cg])
   const pool = useMemo(() => {
-    if (scope === 'linked') return linked.map((x) => x.item)
-    const k = q.trim().toLowerCase()
-    return allPool.filter((it) => !k || it.n.toLowerCase().includes(k) || it.s.toLowerCase().includes(k))
-  }, [scope, linked, allPool, q])
+    if (scope !== 'linked') {
+      const k = q.trim().toLowerCase()
+      return allPool.filter((it) => !k || it.n.toLowerCase().includes(k) || it.s.toLowerCase().includes(k))
+    }
+    const base = linked.map((x) => x.item)
+    // 个人剧情：把该角色的大招条目合成到最前——burst CG 不会出现在剧情行里，
+    // 但手动封面（抓大招帧）正需要它；找不到清单条目就不合成。
+    if (unitBurst && !base.some((x) => x.n === unitBurst)) {
+      const it = cg?.items.find((x) => x.n === unitBurst)
+      if (it) return [it, ...base]
+    }
+    return base
+  }, [scope, linked, allPool, q, unitBurst, cg])
 
   const filteredUnits = useMemo(() => {
     const k = unitQ.trim().toLowerCase()
@@ -222,7 +269,7 @@ export default function StoryCovers() {
   }, [applyUnit, edits, spine])
 
   const chooseCg = useCallback((it: CgItem) => {
-    const isDyn = it.d === 1 || spine.has(it.n)
+    const isDyn = it.d === 1 || spine.has(it.n) || skillcutCgs.has(it.n)
     setModelName(isDyn ? it.n : null)
     setSpineStatus(null)
     setTouched(true)
@@ -234,7 +281,7 @@ export default function StoryCovers() {
     const same = typeof edit === 'object' && edit && edit.h === it.h
     const crop = same && edit.crop ? { ...edit.crop } : { cx: 0.5, cy: 0.5, zoom: 1 }
     setPicked({ h: it.h, crop })
-  }, [edit, spine])
+  }, [edit, spine, skillcutCgs])
 
   /** 外部图片（网络 URL / 本地文件）：上传到 dev 后端保存原图，再走同一套裁剪流程 */
   const uploadExternal = useCallback(async (payload: { dataUrl?: string; url?: string; name?: string }) => {
@@ -501,8 +548,8 @@ export default function StoryCovers() {
                     <>
                       <div className="sc-preview sc-spine-stage">
                         <SpinePlayer
-                          name={modelName}
-                          dir="spine"
+                          name={spineModel?.name ?? modelName}
+                          dir={spineModel?.dir ?? 'spine'}
                           controls={false}
                           fitMode="cover"
                           controllerRef={spineRef}
@@ -529,6 +576,19 @@ export default function StoryCovers() {
                           }}
                         />
                         <span>{(spineStatus?.duration ?? 0).toFixed(2)}s</span>
+                        <select
+                          className="sc-anim"
+                          value={spineStatus?.anim || ''}
+                          onChange={(e) => {
+                            spineRef.current?.setAnim(e.target.value)
+                            setTouched(true)
+                          }}
+                          title="切换动画段（角色大招在 skillcut_* 段；部分模型的纯背景段可跳过）"
+                        >
+                          {(spineStatus?.anims ?? []).map((a) => (
+                            <option key={a} value={a}>{a}</option>
+                          ))}
+                        </select>
                       </div>
                       <p className="sc-preview-note">
                         动态 CG：拖动时间轴定位，保存时使用当前帧作为封面（原图不变）。
@@ -690,7 +750,7 @@ export default function StoryCovers() {
                           : `/img/s/${it.h}.webp`}
                         alt="" loading="lazy"
                       />
-                      <span>{it.d === 1 || spine.has(it.n) ? '▶ ' : ''}{it.n}</span>
+                      <span>{it.d === 1 || spine.has(it.n) || skillcutCgs.has(it.n) ? '▶ ' : ''}{it.n}</span>
                     </button>
                   ))}
                   {pool.length === 0 && <p className="sc-empty">没有可选 CG。</p>}
