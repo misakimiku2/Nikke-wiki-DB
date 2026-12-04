@@ -8,9 +8,6 @@
     "event_ce006": [
       { "bucket": "event_nativeraid", "kind": "小游戏剧情" }
     ],
-    "event_redash": [
-      { "bucket": "d_ex_redash", "kind": "外传" }
-    ],
     "event_icedragonsaga": [
       { "bucket": "event_dungeon_run", "kind": "小游戏剧情" }
     ],

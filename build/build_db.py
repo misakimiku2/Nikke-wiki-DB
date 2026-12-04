@@ -570,6 +570,9 @@ def import_locale_fill(con):
             (cat, label, bucket, bucket, chapter_no, weight * 10000 + 9990),
         )
         new_units[key] = cur.lastrowid
+        # 快照同步：同一 bucket 的后续组必须并进同一单元，不能再新建
+        # （否则白色记忆的 location 组和 _01 组会裂成两个幽灵单元，整体 id 错位）
+        unit_by_bucket[bucket] = cur.lastrowid
         return cur.lastrowid
 
     for group, rows in pending.items():

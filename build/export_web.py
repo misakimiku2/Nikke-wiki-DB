@@ -456,6 +456,11 @@ def main():
         # （反击·后篇）开头战斗收尾的复制（line_key = event_queensorder_04_e_1..4）。
         if bucket == "event_volt":
             continue
+        # RED ASH · 外传（gaiden 473）与 event_redash 主活动内嵌的 d_ex_redash
+        # 19 段 100% 互拷（RE:DASH 活动页本就含外传章节），冗余卡不再展示；
+        # DB 保留，直链仍可达。
+        if bucket == "d_ex_redash":
+            continue
         # 没有任何章节/台词的空单元（补充文本里的一批占位）不进目录
         if not segs or not lines:
             continue
