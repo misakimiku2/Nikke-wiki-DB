@@ -4,7 +4,8 @@
 
 默认的 object-fit: cover 会把方形 CG 居中裁一刀，人物不在正中时就会
 「歪」；白底合成图还会留下大片空白。这里按主体包围盒（alpha 或非背景色）
-重新取景，透明 CG 再垫一层模糊背景，输出固定 3:4，卡片里不再需要裁剪。
+重新取景，透明 CG 保留透明通道直接输出（卡片底色透出），输出固定 3:4，
+卡片里不再需要裁剪。
 
 封面质量参差主要是「选图」问题：某段剧情的第一张 CG 可能是速度线特效帧、
 过暗的过场、失焦镜头或已经并入其它条目的重复帧。这里不再无脑用第一张，
@@ -95,6 +96,8 @@ def load_candidates():
     meta = {it["n"]: it for it in cg.get("items", [])}
     cand = defaultdict(list)
     for name, links in cg.get("links", {}).items():
+        if name.endswith("_bg"):
+            continue  # 纯背景板：当封面就是一块背景，直接排除（与 export_web 同规则）
         it = meta.get(name)
         if not it:
             continue
@@ -275,26 +278,19 @@ def make_cover(src, dst, crop=None):
     img.load()
     if crop:
         out = img.crop(manual_crop(img, crop)).resize(
-            (TW, TH), Image.Resampling.LANCZOS).convert("RGB")
+            (TW, TH), Image.Resampling.LANCZOS)
+        # 保留透明通道（用户上传的透明封面/贴纸式 CG），卡片底色直接透出
         out.save(dst, "WEBP", quality=84, method=6)
         return
     if has_alpha(img):
-        # 透明 CG（游戏里的分层立绘 / 贴纸式画面）：
+        # 透明 CG（游戏里的分层立绘 / skillcut 静帧 / 贴纸式画面）：
         # 1) 先按 alpha 包围盒去掉四周空白；
         # 2) 在包围盒内做密度取景，再铺满 3:4 —— 主体不会被缩小；
-        # 3) 背景用它自己放大模糊后压暗垫底，透明区垫深灰（之前直接拿含透明
-        #    区的整图做底，透明处合成出来是黑的，卡片四边发黑）。
+        # 3) 保留透明通道直接输出——之前垫深色模糊底，透明区发黑，
+        #    卡片上看着像一块黑砖；现在卡片自身的浅色底会透出来。
         box = img.getchannel("A").getbbox()
         art = img.crop(box) if box else img
-        fg = art.crop(density_crop(art)).resize((TW, TH), Image.Resampling.LANCZOS)
-        bg = ImageOps.fit(art, (TW, TH), method=Image.Resampling.LANCZOS,
-                          centering=(0.5, 0.4))
-        flat = Image.new("RGBA", bg.size, (22, 22, 26, 255))
-        flat.alpha_composite(bg)
-        bg = flat.filter(ImageFilter.GaussianBlur(30))
-        bg = ImageEnhance.Brightness(bg).enhance(0.62)
-        bg.alpha_composite(fg)
-        out = bg.convert("RGB")
+        out = art.crop(density_crop(art)).resize((TW, TH), Image.Resampling.LANCZOS)
     else:
         crop = density_crop(img)
         out = img.crop(crop).resize((TW, TH), Image.Resampling.LANCZOS).convert("RGB")
@@ -329,11 +325,8 @@ def frame_to_cover(src, dst):
     img.load()
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
         img = img.convert("RGBA")
-        flat = Image.new("RGBA", img.size, (22, 22, 26, 255))
-        flat.alpha_composite(img)
-        img = flat
     box = manual_crop(img, {"cx": 0.5, "cy": 0.5, "zoom": 1.0})
-    img.crop(box).resize((TW, TH), Image.Resampling.LANCZOS).convert("RGB").save(
+    img.crop(box).resize((TW, TH), Image.Resampling.LANCZOS).save(
         dst, "WEBP", quality=84, method=6)
 
 
