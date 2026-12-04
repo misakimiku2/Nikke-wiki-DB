@@ -2712,6 +2712,11 @@ img { display: block; }
   font-family: ui-monospace, "Microsoft YaHei", "PingFang SC", monospace;
   font-size: 10px; letter-spacing: .08em; color: var(--dim-2);
 }
+/* 带站内链接的配图（角色卡等）：整块可点，悬停描边 + 图注提亮提示可点 */
+.notice-img-link { display: inline-block; color: inherit; text-decoration: none; }
+.notice-img-link img { transition: border-color .15s ease, transform .15s ease; }
+.notice-img-link:hover img { border-color: var(--red); transform: translateY(-1px); }
+.notice-img-link:hover .notice-cap { color: var(--text); }
 /* 公告列表翻页滚动锚点 */
 #notice-top { scroll-margin-top: 74px; }
 .notice-item h3 {

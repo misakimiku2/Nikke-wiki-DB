@@ -30,7 +30,7 @@ function useIsMobile() {
   return mobile
 }
 
-const isImg = (x: NoticeBodyItem): x is { img: string; cap?: NoticeText } =>
+const isImg = (x: NoticeBodyItem): x is { img: string; cap?: NoticeText; href?: string } =>
   typeof x !== 'string' && 'img' in x
 
 /** 公告文字统一按内容语言取值（缺失回退简中原文） */
@@ -155,8 +155,19 @@ export function NoticeDetail() {
                 <li key={i}>{line(item)}</li>
               ) : (
                 <li key={i} className="notice-img">
-                  <img src={item.img} alt={item.cap ? pickLang(lang, item.cap.zh, item.cap.en, item.cap.ko, item.cap.ja) : ''} loading="lazy" />
-                  {item.cap && <span className="notice-cap">{pickLang(lang, item.cap.zh, item.cap.en, item.cap.ko, item.cap.ja)}</span>}
+                  {(() => {
+                    const alt = item.cap ? pickLang(lang, item.cap.zh, item.cap.en, item.cap.ko, item.cap.ja) : ''
+                    const block = (
+                      <>
+                        <img src={item.img} alt={alt} loading="lazy" />
+                        {item.cap && <span className="notice-cap">{alt}</span>}
+                      </>
+                    )
+                    // 带 href 的配图（角色卡等）整块可点，跳站内详情页
+                    return item.href
+                      ? <Link to={item.href} className="notice-img-link">{block}</Link>
+                      : block
+                  })()}
                 </li>
               ),
             )}

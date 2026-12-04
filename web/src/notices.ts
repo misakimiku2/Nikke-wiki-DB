@@ -9,8 +9,8 @@
  */
 /** 一行文字的四语版本：zh 必填，en/ko/ja 缺失回退 zh。简写字符串 = 仅中文。 */
 export type NoticeText = { zh: string; en?: string; ko?: string; ja?: string }
-/** 正文条目：文字（四语）或配图（img + 可选四语图注） */
-export type NoticeBodyItem = NoticeText | { img: string; cap?: NoticeText }
+/** 正文条目：文字（四语）或配图（img + 可选四语图注 + 可选站内跳转链接） */
+export type NoticeBodyItem = NoticeText | { img: string; cap?: NoticeText; href?: string }
 
 export type Notice = {
   /** 详情页 URL 标识，如 'site-search' → /notice/site-search */
@@ -53,6 +53,7 @@ export const NOTICES: Notice[] = [
       },
       {
         img: '/char/c034_00.webp',
+        href: '/characters/34',
         cap: {
           zh: '基里：眼花驯鹿（A.C.P.U.! HO HO HOLD IT! 圣诞皮肤）',
           en: 'Quiry: Blind Rudolph — the Santa costume from A.C.P.U.! HO HO HOLD IT!',
@@ -62,6 +63,7 @@ export const NOTICES: Notice[] = [
       },
       {
         img: '/char/c522_00.webp',
+        href: '/characters/522',
         cap: {
           zh: '布蕾德：圣诞蛋糕（A.C.P.U.! HO HO HOLD IT! 圣诞皮肤）',
           en: 'Bready: Santa Stollen — the Santa costume from A.C.P.U.! HO HO HOLD IT!',
