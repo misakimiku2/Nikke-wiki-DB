@@ -51,7 +51,7 @@ bundle (UnityFS)  →  UnityPy.load()  →  Texture2D / TextAsset / Sprite / Mon
 
 **不要按物理相邻猜顺序**：`store.cdb` 是内容寻址去重存储，老资源的 chunk 在文件里乱序。必须走 `chunk_file_map`。
 
-## 九条硬规则（全是踩过的坑）
+## 十条硬规则（全是踩过的坑）
 
 1. **先搜清单，再动手**。用 key 子串在 `files_chunktype` 里搜 `file_id`，不凭目录名猜。
 2. **bundle 家族要扫全**。同一类资源常有多个命名家族，只认一个会整批漏。真实案例：技能 cut-in 同时在 `livewallpaperprefabs…cutscene_*` 与 `spotskillcutscene…cut_scene_*`，早期只扫第一个家族 → c530 思凯整只缺失。去重键 `(c\d{3}, 皮肤号)`。
@@ -62,6 +62,7 @@ bundle (UnityFS)  →  UnityPy.load()  →  Texture2D / TextAsset / Sprite / Mon
 7. **`TextAsset.m_Script` 可能是 `str`（surrogateescape）也可能是 `bytes`**。写盘前统一 `s.encode('utf-8','surrogateescape')`。
 8. **catalog 里搜关键词只有音效 ≠ 资源不存在**。分层立绘的 FG/BG 层藏在 `spinestandingprefabgroup` 的 `*_decadent` prefab 里，而不是 `spine/standing/`。详见 `layered-spine.md`。
 9. **素材目录全在 `.gitignore` 里**（`CG/` `其他剧情/` `staticdata/` `public/`），`git status` 看不出版本差异。判断「哪些是本次新增」用 PowerShell 的 `CreationTime`，不要用 mtime（重跑会刷新全部）。
+10. **说话人 id 可能短于 token 正则下限**。文本 token 流最少 3 个可打印字符（`text_clean.TOKEN`），1~2 字符 id（d/k/eh/mc…）靠 MPK 字段定界合成（`iter_tokens`）。症状：某角色台词 0 或异常少——先查 `names` 里有没有该 id，再查映射。详见 `story-and-cg.md` §1 与 `pitfalls.md` §六之二。
 
 另两条工程约定：产物一律 **2x 导出**（网页 CSS 尺寸的 2 倍，`STAGE_CSS_W * 2 / W`）；**部署/推送前必须问用户**，本地 commit 可以直接做。
 

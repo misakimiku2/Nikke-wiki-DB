@@ -44,6 +44,7 @@
 | 现象 | 真正的原因 | 怎么发现 |
 |---|---|---|
 | 文本里中文位置全是日文/英文 | `decrypted/` 落后于版本 | `export_rest.py` 末尾的 `key lookup misses` 统计 |
+| **某角色台词 0 / 异常少** | 说话人 id 短于 token 正则下限（历史 `{4,}` 漏 3 字符、1~2 字符一直漏） | `build_names()` 里查该 id 在不在；详见 story-and-cg.md §1 说话人提取 |
 | 背景层/前景层不渲染 | atlas 有空行 → 178 页 / 0 region | Node 里 `pages`/`regions` 计数 |
 | 角色技能整条不出现 | `characters.json` 里 id 不对，sid 拼不出来 | 手工算 sid 与 `skill_strings` 对 |
 | `char_meta` 有角色但没 element | `ELEMENT_MANUAL` 没补 | 看 `char_meta.json` 该条目 |
@@ -79,6 +80,23 @@ catalog 搜关键词只有音效，很可能因为视觉资源在别的 bundle �
 
 排查顺序：搜清单 → 换关键词家族 → 翻 prefab/UI bundle 的对象结构 → 最后才判定缺失，
 并在 `cases.md` 记一条「确认缺失」的结论（附排查范围），避免下次重复劳动。
+
+## 六之二、说话人 id 短于 token 正则下限（台词 0 / 异常少）
+
+文本导出的 token 流是「连续可打印 ASCII run」，正则下限决定哪些 speaker id 能被看到：
+
+- **3~4 字符 id 曾经整段丢失**：`TOKEN` 曾是 `{4,}`，3 字符 id（`rei`/`ziz`/`bay`/
+  `sky`/`d_w`/`lev`…）不可见 → 这些角色本体形态台词 speaker/portrait 全 NULL。
+  现为 `{3,}`，统一定义在 `text_clean.py`。
+- **1~2 字符 id（`d`=D、`k`=K、`mc`、`eh`…）正则永远看不见**，且不能降 `{2,}/{1,}`——
+  二进制噪音会把 token 流淹没（单字节 `d` 遍地都是，全场台词误归 D）。
+  解法：MPK 字符串字段定界 `[tag=-(len)-1][len u32][content]`（**8 字节头**），
+  `text_clean.iter_tokens(buf, short_ids)` 逐字节精确合成短 id token，
+  只命中孤立字段（长 run 内不命中）。`short_field_candidates(buf)` 收集候选。
+- **判定信号**：角色台词 0 / 明显偏少 + `story_lines` 里该角色相关行 speaker 为 NULL。
+  修 `TOKEN`/合成后必须全链路重跑（export_mainstory → export_rest → export_orphans →
+  build_db → export_story → export_story_sms → export_web），并做 id→bucket 全量比对。
+- 主线（export_mainstory）与活动/个人（export_rest）是**两份独立 TOKEN 定义**，改要一起改。
 
 ## 七、环境相关
 

@@ -34,6 +34,35 @@
 多部曲（PART1/PART2）在 `export_rest` 里是**两个独立 bucket**（`acpuhohoholdit1` / `acpuhohoholdit2`），
 但 CG 目录是合并的（`acpuhohoholdit`）——因为 CG 资源名不带部数。这是正常的，不是漏配。
 
+### 说话人提取（text_clean.py）：token 流与短 id
+
+每条记录在 localkey 前存 `[portrait_id, speaker_marker, …]`。`speaker_of()` 要求 ≥2 个
+已知角色 token（最后一个为说话人），`record_type()` 按行类型纠正
+（0=角色台词 / 1,2=旁白 / 4=指挥官 / 5=选项）。个人剧情主角行只有 speaker 一个 token
+（自己的故事里没有自己的立绘）——能命中靠的是 speaker id 本身可见。
+
+**token 流正则的最小长度是说话人覆盖面的隐藏开关**，`TOKEN = [ -~]{3,}` 统一定义在
+`text_clean.py`。历史事故：曾是 `{4,}`，3 字符说话人 id（`rei`=莱伊 / `ziz`=席兹 /
+`bay`=贝伊 / `sky`=思凯 / `d_w`=D：杀手妻子 / `lev`…）整段不可见，这些角色**本体形态**
+台词的 speaker/portrait 全 NULL——症状是「该角色台词 0 或异常少」。
+
+1~2 字符 id（`d`=D / `k`=K / `eh`=E.H. / `mc`=主持人 / `pd`=制作人 / `x` / `iv`）正则
+永远看不到，且**不能**把正则降到 `{2,}/{1,}`（二进制噪音淹没 token 流，单字节 `d`
+遍地都是，全场台词会误归 D）。解法是**结构化合成**：MPK 字符串字段定界 =
+`[tag = -(len)-1 int32][len u32][content]`（**8 字节头，别只写 4 字节 tag**），
+`iter_tokens(buf, short_ids)` 对已知短 id 逐字节精确匹配、按位置归并进 token 流；
+只命中不被更长可打印 run 覆盖的孤立字段（`idle` 里夹的 `d` 不会误命中）。
+`build_names()` 返回 `(names, short_ids)`，`parse()` / `parse_group()` 接收 `short_ids`；
+export_mainstory 的 `parse_group` 内部沿用 `(offset, string)` 二元组约定，入口转换。
+
+`names` 的唯一来源是 `ScenarioCharacterSettingTable.mpk`（相邻 token 配对：
+`[portrait_id][Locale_Character:X_name][角色号 u32]`）。这张表同时给出
+**立绘 id → 客户端角色号 → 本体号** 的官方三层映射（换装角色如 `quiry_w`→c034
+基里：眼花驯鹿、本体 c033；`snowwhite_op`→c224 纯真年代），nikke-web 侧的登场角色
+（story_cast）与台词数归属重算都以它为准。`name_key` 为 `npc_*` 的是 NPC 伪装行
+（`maria-*` 借玛丽安模型），不归属到角色。个别换装的客户端号仍是 NPC
+（`rapunzel_o`→c966 而站点档案为 c226 纯洁恩典），需要 `CLIENT_ENTRY_ALIAS` 类别名。
+
 ## 2. 静态 CG
 
 ```bash

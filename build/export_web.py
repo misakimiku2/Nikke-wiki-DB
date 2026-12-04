@@ -208,11 +208,8 @@ def main():
             if c["desc"]:
                 c["hasDesc"] = True
 
-    dump("characters.json", {
-        "total": len(chars),
-        "withDesc": sum(1 for c in chars if c["hasDesc"]),
-        "items": chars,
-    })
+    # characters.json 的 dump 移到剧情归属重算之后（见文末 story_cast 段），
+    # "lines" 字段 = 台词按身份/形态归属到该档案的总数，与 story_cast 同一套逻辑。
 
     # ---- 技能 ----
     skills = []
@@ -550,6 +547,73 @@ def main():
     """):
         sp2char.setdefault(sp, eid)
 
+    # ---- 换装/身份差分：官方 ScenarioCharacterSettingTable（表驱动）-----------
+    # build/scenario_char_map.json（build/scenario_char_map.mjs 生成）：
+    #   portrait_id -> {cid: 客户端角色号, name_key: 本体号 locale 键}
+    # 策略：说话人定归属、立绘定形态——
+    #   立绘与说话人同族（base 一致）→ 归到立绘的档案（说话人穿着该形态，如
+    #   露菲+rupee_w 立绘 → 露菲：冬日购物狂）；立绘是镜头切到的其他人 → 按说话人；
+    #   说话人本身没有档案（如 安妮/npc_221）→ 立绘是唯一线索。
+    # 客户端号 → 站点档案按 code 对齐（c474→9200 桃乐丝：异端、c235→9201 诺雅：新生）。
+    # name_key 为 npc_* 的非换装行是 NPC 伪装（maria-* 借玛丽安模型），不采纳。
+    entry_ids = {c["id"] for c in chars}
+    entry_by_code = {c["code"]: c["id"] for c in chars}
+    zh_of = {c["id"]: (c["names"]["zh"] or "") for c in chars}
+
+    def client_entry(cid):
+        if cid in entry_ids:
+            return cid
+        return entry_by_code.get(f"c{cid}")
+
+    # 数据表无法关联的换装（剧情 NPC 称号档案 → 换装档案）手工补 base：
+    # N102(c120) 是 MIRACLE SNOW 里安妮的机体编号档案，安妮：奇迹仙女(c121)
+    # 在表里 base 是 npc_221，无显式链接（CV 同为佐藤聪美但 CV 不唯一）；剧情中同一人。
+    SKIN_BASE_ALIAS = {121: 120}
+    # 客户端 NPC 号 → 站点档案：长发公主的年轻祭司形态（Goddess Squad 期 /
+    # 纯洁恩典）在客户端还是 NPC c966，个人剧情/咨询（d_nikke_rapunzel_puregrace）
+    # 全部用 rapunzel_o 立绘；站点已有对应换装档案 c226，归并过去。
+    CLIENT_ENTRY_ALIAS = {966: 226}
+
+    def client_entry(cid):
+        if cid in entry_ids:
+            return cid
+        if cid in CLIENT_ENTRY_ALIAS:
+            return CLIENT_ENTRY_ALIAS[cid]
+        return entry_by_code.get(f"c{cid}")
+
+    scn_path = os.path.join(ROOT, "build", "scenario_char_map.json")
+    scn_map = {}
+    if os.path.exists(scn_path):
+        with open(scn_path, encoding="utf-8") as f:
+            scn_map = json.load(f)
+
+    pid_info = {}   # portrait_id -> (档案 id, 本体档案 id or None)
+    for pid, row in scn_map.items():
+        m = re.match(r"Locale_Character:(.+)_name$", row.get("name_key") or "")
+        cid = row.get("cid")
+        if not m or not isinstance(cid, int):
+            continue
+        eid = client_entry(cid)
+        if eid is None:
+            continue
+        base_raw = m.group(1)
+        is_skin = "：" in (zh_of.get(eid) or "")
+        if not is_skin and base_raw.startswith("npc_"):
+            continue          # NPC 伪装行（maria-*），回退说话人名归并
+        base_eid = None
+        if base_raw.startswith("npc_"):
+            # npc_* 是 NPC 索引不是角色号；换装行只认手工别名（如 anne→N102）
+            if is_skin:
+                base_eid = SKIN_BASE_ALIAS.get(eid)
+        else:
+            mb = re.match(r"(\d+)$", base_raw)
+            if mb:
+                base_eid = client_entry(int(mb.group(1)))
+                if base_eid == eid:
+                    base_eid = None
+        pid_info[pid] = (eid, base_eid)
+    print(f"  scenario_char_map: {len(scn_map)} rows, {len(pid_info)} usable portraits")
+
     # ---- 主线角色身份差分 --------------------------------------------------
     # 剧情里同一角色会换多个身份，但原始 speaker 的 name_zh 多半还写着旧身份
     # （rapi_red 也写作「拉毗」），按名字 join 会把新旧身份并到同一张卡。
@@ -559,14 +623,6 @@ def main():
     # 102/105 麦斯威尔、12/17 阿妮斯、11/18 尼恩、13/260/19 玛丽安三阶段。
     MARIAN_SPEAKERS = {
         "marian", "marian_p", "marian_q", "marian_queen", "marian_f", "marian_d", "modenia",
-    }
-    # 活动身份差分：speaker 变体对应活动限定皮肤，按 (unit_id, speaker) 覆盖。
-    # A.C.P.U.! HO HO HOLD IT! 里基里/布蕾德以圣诞皮肤登场（_w 变体），
-    # 默认按 name_zh 回链会并到本体 33/520，这里改挂皮肤 34/522。
-    # 角色 id 来自 character_entries：34 基里：眼花驯鹿 / 522 布蕾德：圣诞蛋糕。
-    EVENT_IDENTITY = {
-        "event_acpuhohoholdit1": {"quiry": 34, "quiry_w": 34, "bready": 522, "bready_w": 522},
-        "event_acpuhohoholdit2": {"quiry": 34, "quiry_w": 34, "bready": 522, "bready_w": 522},
     }
 
     main_chapter = {}   # unit_id -> d_main_NN 的数字部分（0-based）
@@ -624,25 +680,92 @@ def main():
                 return 9201
         return None
 
-    # unit_id -> bucket，用于活动身份差分
-    unit_bucket = dict(con.execute("SELECT id, bucket FROM story_units"))
+    unit_cat = dict(con.execute("SELECT id, category FROM story_units"))
 
     cast = defaultdict(lambda: defaultdict(int))   # unit_id -> char_id -> 台词行数
-    for uid, sp in con.execute(
-            "SELECT unit_id, speaker_id FROM story_lines WHERE speaker_id IS NOT NULL"):
-        cid = main_identity(uid, sp)
-        if cid is None:
-            cid = EVENT_IDENTITY.get(unit_bucket.get(uid), {}).get(sp)
-        if cid is None:
-            cid = sp2char.get(sp)
+    for uid, sp, pid in con.execute(
+            "SELECT unit_id, speaker_id, portrait_id FROM story_lines "
+            "WHERE speaker_id IS NOT NULL"):
+        if uid is None:
+            continue
+        if unit_cat.get(uid) == "main":
+            # 主线：章节驱动的身份差分优先（过渡章需新旧身份并存）
+            cid = main_identity(uid, sp)
+            if cid is None:
+                cid = sp2char.get(sp)
+        else:
+            # 非主线：说话人定归属、立绘定形态
+            sp_base = sp2char.get(sp)
+            info = pid_info.get(pid or "")
+            if info and sp_base is None:
+                # 说话人没有档案（如 安妮）：立绘是唯一线索
+                cid = info[0]
+            elif info and (info[0] == sp_base or info[1] == sp_base):
+                # 立绘与说话人同族 → 说话人穿着该形态（换装/身份行归立绘档案）
+                cid = info[0]
+            else:
+                # 立绘是镜头切到的别人（听话人特写）→ 按说话人归并
+                cid = sp_base
         if cid:
             cast[uid][cid] += 1
+
+    # ---- 换装卡归并：同单元内换装立绘行多于本体行时，本体行并入换装卡 ----
+    # MIRACLE SNOW：露菲冬装 382 行 > 本体 161 行 → 只显示「露菲：冬日购物狂」；
+    # A.C.P.U.：基里驯鹿 298 > 本体 126 → 与此前手工 EVENT_IDENTITY 行为一致；
+    # Marian 活动：女王 49 行 < 本体 535 行 → 「玛丽安」与「玛丽安：女王」并存。
+    base_skins = defaultdict(set)   # 本体档案 -> {换装档案...}
+    for eid, base_eid in pid_info.values():
+        if base_eid:
+            base_skins[base_eid].add(eid)
+    for uid, m in cast.items():
+        if unit_cat.get(uid) == "main":
+            continue
+        for b, skins in base_skins.items():
+            if b not in m:
+                continue
+            present = [s for s in skins if s in m]
+            if not present:
+                continue
+            s = max(present, key=lambda x: m[x])
+            if m[s] > m[b]:
+                m[s] += m[b]
+                del m[b]
 
     # 钥匙章（d_main_43）：剧情里尼恩同时以「尼恩」和「尼恩：透视之眼」登场，
     # 但 speaker 全是 neon，数据无法区分；手动补一张升级身份卡，与基础版并存。
     for uid, n in main_chapter.items():
         if n == 43 and cast[uid].get(11):
             cast[uid][18] = max(cast[uid].get(18, 0), cast[uid][11])
+
+    # ---- 台词数重算：剧情台词 = 各单元按身份/形态归属到该档案的台词总数 ----
+    # 与 story_cast.json 同一套归属（主线走章节身份差分，非主线走
+    # 说话人定归属/立绘定形态）。例：神罚 = 主线 2~46 章玛丽安家族
+    # （反派期 + 洗白归队期）+ 各活动；序章归玛丽安，47 章起归玛丽安：女王。
+    # 覆盖 characters.json 的 lines 字段并写回 character_entries.line_count，
+    # build_characters.py 的名字 join/立绘补 0 仅为缺省值。
+    entry_lines = defaultdict(int)
+    for m in cast.values():
+        for cid, n in m.items():
+            entry_lines[cid] += n
+    for c in chars:
+        if c["id"] in entry_lines:
+            c["lines"] = entry_lines[c["id"]]
+    db_changed = 0
+    for cid, n in entry_lines.items():
+        row = con.execute(
+            "SELECT line_count FROM character_entries WHERE id=?", (cid,)).fetchone()
+        if row is not None and row[0] != n:
+            con.execute(
+                "UPDATE character_entries SET line_count=? WHERE id=?", (n, cid))
+            db_changed += 1
+    con.commit()
+    print(f"  台词数重算（按剧情归属）：{len(entry_lines)} 档案，DB 更新 {db_changed}")
+
+    dump("characters.json", {
+        "total": len(chars),
+        "withDesc": sum(1 for c in chars if c["hasDesc"]),
+        "items": chars,
+    })
     # 每个单元内按台词行数降序——话最多的排最前面
     dump("story_cast.json", {
         "total": len(cast),

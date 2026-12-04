@@ -248,3 +248,28 @@ npm run build                          # dist（含预渲染详情页）
 
 目录路径决定 `category` 和 `sub`（`build_images.py` 按 `CG/<category>/<sub>/<file>.png` 拆），
 放对目录就等于归到了活动。
+
+## N. 台词 0 / 异常少：说话人 id 短于 token 正则下限（2026-12-04）
+
+**症状**：换装角色的「剧情台词」为 0（莱伊 13 / 思凯 53 / 贝伊 140 / 席兹 0 /
+D：杀手妻子 0），本体形态台词在剧情里 speaker 全 NULL。用户逐个报告后深挖，
+发现是**系统性**问题而非个案。
+
+**根因（两层）**：
+1. `export_rest.py` / `export_mainstory.py` 的 `TOKEN = [ -~]{4,}`——3 字符说话人 id
+   （rei/ziz/bay/sky/d_w/lev…）不在 token 流里，本体形态台词 speaker/portrait 全 NULL。
+   个人剧情主角行只有 speaker 一个 token（自己的故事里没有自己的立绘），所以主角台词全灭。
+2. 1~2 字符 id（d=D/k=K/mc=主持人/eh=E.H.）正则永远看不见，且不能降 {2,}/{1,}
+   （二进制噪音淹没 token 流，单字节 `d` 遍地都是 → 全场台词误归 D）。
+
+**修复**：TOKEN 统一 `{3,}`（text_clean.py）；1~2 字符 id 走 MPK 字段定界合成
+`[tag=-(len)-1 int32][len u32][content]`（`text_clean.iter_tokens`，只命中孤立字段）。
+首版漏了 len 字段（字段头是 8 字节不是 4）导致扫描恒空——**MPK 字段头永远 tag+len+content**。
+
+**结果**：莱伊 13→2,135、思凯 53→1,423、贝伊 140→2,017、席兹 0→850、D 4→1,281、
+K 0→1,645、D：杀手妻子 0→1,798。全站有 speaker 台词 400,431/486,438（82.3%）。
+
+**流程教训**：改完 TOKEN 全链路重跑（export_mainstory → export_rest → export_orphans →
+build_db → export_story → export_story_sms → export_web），先做 id→bucket 快照比对
+（678 单元零漂移）；换装/身份的台词归属走 `ScenarioCharacterSettingTable`
+（详见 story-and-cg.md §1 说话人提取）。

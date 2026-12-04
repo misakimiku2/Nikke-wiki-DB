@@ -15,6 +15,7 @@ key 对应关系（已交叉验证）：
   python build/build_characters.py
 """
 import glob
+import json
 import os
 import re
 import sqlite3
@@ -341,6 +342,77 @@ def link_speakers(con):
     log(f"  与剧情说话人对上 {linked} 个角色")
 
 
+def link_skin_portraits(con):
+    """换装/身份档案的台词数：按剧情显示立绘统计。
+
+    名字 join 对换装档案必然为 0（剧情 speaker 的 name_zh 写的是本体名，
+    如 speaker arcana_s 的名字是「阿尔卡娜」），这里用
+    build/scenario_char_map.json（build/scenario_char_map.mjs 从客户端
+    ScenarioCharacterSettingTable.mpk 解出）把 portrait_id → 客户端角色号
+    → 站点档案（code 对齐，c474→9200），给 line_count=0 的档案补上台词数。
+    只补 0，不动本体档案已有的说话人统计。
+    """
+    map_path = os.path.join(ROOT, "build", "scenario_char_map.json")
+    if not os.path.exists(map_path):
+        log("  scenario_char_map.json 不存在，跳过换装台词统计")
+        return
+    with open(map_path, encoding="utf-8") as f:
+        scn = json.load(f)
+
+    entries = {cid: (code, zh or "") for cid, code, zh in con.execute(
+        "SELECT id, code, name_zh FROM character_entries")}
+    by_code = {code: cid for cid, (code, _zh) in entries.items()}
+
+    def entry_of_client(cid):
+        if cid in entries:
+            return cid
+        # 客户端 NPC 号 → 站点档案：长发公主年轻祭司形态（纯洁恩典）在客户端
+        # 是 NPC c966（rapunzel_o 立绘，个人剧情/咨询全用它），站点档案为 c226
+        if cid == 966:
+            return 226
+        return by_code.get(f"c{cid}")
+
+    # 数据表无法关联的换装（剧情 NPC 称号档案 → 换装档案）：
+    # N102(c120) 与 安妮：奇迹仙女(c121) 剧情中同一人（MIRACLE SNOW）
+    SKIN_BASE_ALIAS = {121: 120}
+
+    pid2entry = {}
+    for pid, row in scn.items():
+        m = re.match(r"Locale_Character:(.+)_name$", row.get("name_key") or "")
+        cid = row.get("cid")
+        if not m or not isinstance(cid, int):
+            continue
+        eid = entry_of_client(cid)
+        if eid is None:
+            continue
+        is_skin = "：" in entries[eid][1]
+        base_raw = m.group(1)
+        if not is_skin and base_raw.startswith("npc_"):
+            continue  # NPC 伪装行（maria-* 借玛丽安模型），不归属
+        pid2entry[pid] = eid
+
+    # 每档案的立绘集合 → 有说话人行数；仅修 line_count=0 的档案
+    entry_pids = {}
+    for pid, eid in pid2entry.items():
+        entry_pids.setdefault(eid, []).append(pid)
+    patched = 0
+    for eid, pids in sorted(entry_pids.items()):
+        row = con.execute(
+            "SELECT line_count FROM character_entries WHERE id=?", (eid,)).fetchone()
+        if row is None or row[0] != 0:
+            continue
+        qs = ",".join("?" * len(pids))
+        n = con.execute(
+            f"SELECT COUNT(*) FROM story_lines WHERE speaker_id IS NOT NULL"
+            f" AND portrait_id IN ({qs})", pids).fetchone()[0]
+        if n > 0:
+            con.execute(
+                "UPDATE character_entries SET line_count=? WHERE id=?", (n, eid))
+            patched += 1
+    con.commit()
+    log(f"  换装/身份台词数（按立绘统计）：补 {patched} 个档案")
+
+
 def main():
     if not os.path.exists(DB_PATH):
         log(f"! 数据库不存在，先跑 build_db.py：{DB_PATH}")
@@ -352,6 +424,7 @@ def main():
     build_characters(con)
     build_skills(con)
     link_speakers(con)
+    link_skin_portraits(con)
 
     log("\n" + "=" * 52)
     for name, desc, lines, sp in con.execute(

@@ -22,7 +22,7 @@
 | `decrypt_nkdb_batch.py` | 批量解池内全部 NKDB（台词库等）→ `decrypted/` |
 | `find_new_bundles.py` | 对比新旧 catalog，列新增资源 → `_update_check/added_bundles.txt` |
 | `cg_paths.py` | CG 名 → 图库目录分类（`classify()`），`MIN_CG_SIDE=512` |
-| `text_clean.py` | 文本清洗（`{AccountData.NickName}` → 指挥官），所有文本导出必经 |
+| `text_clean.py` | 文本清洗（`{AccountData.NickName}` → 指挥官）+ `speaker_of`/`record_type` 说话人判定 + 规范 `TOKEN`({3,}) 与短 id 合成 `iter_tokens`（所有文本导出必经；详见 story-and-cg.md §1） |
 
 ## bundle 探针
 
