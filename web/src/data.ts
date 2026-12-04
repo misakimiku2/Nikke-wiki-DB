@@ -117,9 +117,13 @@ export async function loadStats(): Promise<Stats> {
   return getJSON<Stats>('/data/stats.json')
 }
 
+/** 个别角色的默认立绘不是 _00（如芙蕾西亚默认显示便服，偶像服排在后面） */
+const MAIN_BASE_OVERRIDE: Record<number, string> = { 9020: 'c9020_01' }
 export function mainBase(imgs: CharImages, id: number): string | null {
   const list = imgs[String(id)]
   if (!list || list.length === 0) return null
+  const pick = MAIN_BASE_OVERRIDE[id]
+  if (pick && list.includes(pick)) return pick
   return list.find((v) => v.endsWith('_00')) || list[0]
 }
 

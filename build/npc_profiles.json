@@ -204,6 +204,26 @@
       "intro_en": "I became a Nikke too, to become a pop star.",
       "intro_ja": "私もニケになったのよ。アイドルになるために。",
       "intro_ko": "나도 니케가 됐어. 아이돌이 되려고."
+    },
+    "997": {
+      "desc_zh": "四兽部队以暗物质造出的「女王」，外表与年幼的拉毗一模一样。她能把妮姬吸入温暖的内心世界，起初只会反复说「抱抱我」。\n被指挥官与拉毗拥抱后，她变成爱撒娇的孩子，叫指挥官「爸爸」、拉毗「妈妈」；虽有女王之资，却更想被抱在怀里，和姐姐们玩、吃饭、睡觉。",
+      "desc_en": "A \"Queen\" forged from Dark Matter by the Four Beasts, bearing the exact likeness of a young Rapi. She can draw Nikkes into a warm inner world, and at first she could only repeat, \"Hug me.\"\nAfter the Commander and Rapi embrace her, she becomes an affectionate child who calls them \"Daddy\" and \"Mommy.\" Though she has the makings of a Queen, she would rather be held, play with her sisters, eat, and sleep.",
+      "desc_ja": "フォービーストがダークマターから生み出した「クイーン」。幼いラピと瓜二つの姿をしている。ニケを温かな内心世界へ引き込むことができ、最初は「だっこ。」としか繰り返せなかった。\n指揮官とラピに抱きしめられてからは、甘えん坊の子供になり、二人を「パパ」「ママ」と呼ぶ。クイーンの素質を持ちながら、本当に望むのは抱っこされ、お姉ちゃんたちと遊び、食べて、眠ることだった。",
+      "desc_ko": "포비스트가 다크 매터로 만들어낸 '퀸'. 어린 라피와 똑같은 모습이다. 니케를 따뜻한 내면 세계로 끌어들일 수 있으며, 처음에는 '안아 줘.'라는 말만 반복했다.\n지휘관과 라피가 안아 주자 애교 많은 아이가 되어 두 사람을 '아빠', '엄마'라고 부른다. 퀸의 자질을 지녔지만, 정작 바라는 것은 안겨서 언니들과 놀고 먹고 자는 일이었다.",
+      "intro_zh": "抱抱我。",
+      "intro_en": "Hug me.",
+      "intro_ja": "だっこ。",
+      "intro_ko": "안아 줘."
+    },
+    "9020": {
+      "desc_zh": "奥斯华的女儿，妮姬人权委员会的组长。为替妮姬争取权利奔走，却在演讲中遭恐妮姬者袭击，重伤后化为妮姬。\n她以「普丽缇」为艺名在泰特拉Line出道，一曲《PRETTY STAR》让她成为方舟之星；她想成为像女神部队那样给人希望的存在，也承受着作为象征的重量。",
+      "desc_en": "Oswald's daughter and the leader of the Nikke Rights Committee. She fights for Nikke rights, is attacked by Nikkephobes during a speech, and awakens as a Nikke after grave injuries.\nDebuting under Tetra Line as the idol \"Pretty,\" she becomes the star of the Ark with \"PRETTY STAR.\" She wants to be a source of hope like the Goddess Squad—while bearing the weight of becoming a symbol.",
+      "desc_ja": "オスワルドの娘で、ニケ人権委員会のリーダー。ニケの権利のために奔走するが、演説中にニケフォビアの襲撃を受け、重傷の末にニケとなる。\nテトララインから「プリティー」の芸名でデビューし、『PRETTY STAR』でアークの星となる。ゴッデスのように人々へ希望を与える存在になりたいと願いながら、象徴としての重さも背負っている。",
+      "desc_ko": "오스왈드의 딸이자 니케 인권 위원회의 팀장. 니케의 권리를 위해 뛰어다니다 연설 중 니케포비아의 습격을 받고, 중상을 입은 뒤 니케가 된다.\n테트라 라인에서 '프리티'라는 예명으로 데뷔해 'PRETTY STAR'로 방주의 별이 된다. 갓데스처럼 사람들에게 희망을 주는 존재가 되고 싶어 하면서도, 상징으로서의 무게를 짊어진다.",
+      "intro_zh": "我要让妮姬姐姐们重新成为偶像。",
+      "intro_en": "I want to make everyone look up to the Nikkes once more!",
+      "intro_ja": "ニケがもう一度、みんなの憧れになるように助けるの。",
+      "intro_ko": "니케 언니들이 다시 우상이 될 수 있게 할 거예요."
     }
   }
 }
