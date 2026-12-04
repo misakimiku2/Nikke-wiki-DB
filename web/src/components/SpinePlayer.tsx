@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } fr
 import {
   AnimationState, AnimationStateData, AtlasAttachmentLoader, ClippingAttachment,
   GLTexture, ManagedWebGLRenderingContext, RegionAttachment, SceneRenderer, Skeleton,
-  SkeletonBinary, TextureAtlas, Vector2, VertexAttachment,
+  SkeletonBinary, SkeletonData, TextureAtlas, Vector2, VertexAttachment,
 } from '@esotericsoftware/spine-webgl'
 import { loadSpineOverrides, type SpineOverride, type ViewTransform } from '../data'
 import PlayPauseIcon from './PlayPauseIcon'
@@ -12,6 +12,17 @@ import PlayPauseIcon from './PlayPauseIcon'
 // 造成双重预乘——半透明层被压暗，表现为脸部黑块、头顶粉块、发梢缺失。
 // 关闭它，让「PMA 贴图 + PMA 混合(ONE, ONE_MINUS_SRC_ALPHA)」正确配对。
 GLTexture.DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL = true
+
+/** 骨架的默认皮肤。个别模型导出时没把唯一的皮肤标成 default（伊莎贝尔
+ *  c231、麦斯威尔 c102、艾可希雅 c210），data.defaultSkin 为 null；不设皮肤时
+ *  每个槽位都拿不到附件，整块画面全空。这里退回第一套皮肤（优先非 [xx] 命名）。 */
+function applyDefaultSkin(skeleton: Skeleton, data: SkeletonData) {
+  const skins = data.skins || []
+  const skin = data.defaultSkin
+    || skins.find((s) => !/^\[.*\]$/.test(s.name))
+    || skins[0]
+  if (skin) skeleton.setSkin(skin)
+}
 
 /** 播放器的实时状态，供外部时间轴 / 按钮区读取 */
 export type SpineStatus = {
@@ -477,7 +488,7 @@ export default function SpinePlayer({
           const data = new SkeletonBinary(new AtlasAttachmentLoader(atlas))
             .readSkeletonData(new Uint8Array(skelBuf))
           const sk = new Skeleton(data)
-          if (data.defaultSkin) sk.setSkin(data.defaultSkin)
+          applyDefaultSkin(sk, data)
           sk.setSlotsToSetupPose()
           const st = new AnimationState(new AnimationStateData(data))
           st.timeScale = speed
@@ -506,7 +517,7 @@ export default function SpinePlayer({
         const data = new SkeletonBinary(new AtlasAttachmentLoader(atlas))
           .readSkeletonData(new Uint8Array(skelBuf))
         skeleton = new Skeleton(data)
-        if (data.defaultSkin) skeleton.setSkin(data.defaultSkin)
+        applyDefaultSkin(skeleton, data)
         skeleton.setSlotsToSetupPose()
 
         // 阴影贴图（*_shadow）在 CG 里靠 multiply 着色器绘制，Spine 数据里是 Normal
