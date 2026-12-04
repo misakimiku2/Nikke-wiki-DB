@@ -552,6 +552,7 @@ export default function StoryCovers() {
                           dir={spineModel?.dir ?? 'spine'}
                           controls={false}
                           fitMode="cover"
+                          cameraFollow={false}
                           controllerRef={spineRef}
                           onTick={setSpineStatus}
                         />

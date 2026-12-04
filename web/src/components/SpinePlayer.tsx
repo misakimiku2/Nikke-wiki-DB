@@ -116,6 +116,9 @@ export type SpinePlayerProps = {
    * 默认跟随 dir：CG 开、角色关。显式传值可覆盖。
    */
   hideShadows?: boolean
+  /** 镜头运镜（自动跟拍）开关，仅对 spine_skillcut 生效；默认 true。
+      封面编辑器要手动取景（滚轮缩放/拖拽），传 false 禁用运镜锁 */
+  cameraFollow?: boolean
   /**
    * 场景背景层（世界坐标）：大招 cut-in 的浴缸/场景图与骨架同属一个演出，
    * 按「角色内容范围」的世界矩形绘制在画布底下，与模型共用同一套取景——
@@ -316,7 +319,7 @@ function collectSlotCenters(skeleton: any): Array<[number, number]> {
 export default function SpinePlayer({
   name, dir = 'spine', className = '', controls = true, onReady, onTick, onView, onError, controllerRef,
   backgroundSrc, fitMode = 'contain', hideShadows, sceneBg, sceneBg2, sceneBg3, sceneBg4, pickDefaultAnim, extra, calib, layerNames,
-  fitLayers, bgSegment,
+  fitLayers, bgSegment, cameraFollow = true,
 }: SpinePlayerProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -393,8 +396,9 @@ export default function SpinePlayer({
     let currentAnim = ''
     let playing = true
     /** 镜头运镜总开关：开 = 自动跟拍 + 禁止手动移动/缩放；关 = 不跟拍，可手动。
-        只对大招 cut-in 生效，立绘 / 战斗姿态 / CG 始终允许手动缩放和拖拽 */
-    let cinemaOn = true
+        只对大招 cut-in 生效，立绘 / 战斗姿态 / CG 始终允许手动缩放和拖拽。
+        默认开；封面编辑器等需要手动取景的场景传 false 覆盖 */
+    let cinemaOn = cameraFollow
     const cinemaLock = () => cinemaOn && dir === 'spine_skillcut'
     let speed = 1
     let zoom = 1
