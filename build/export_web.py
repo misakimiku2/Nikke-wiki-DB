@@ -452,6 +452,10 @@ def main():
         # 不是独立剧情。只在导出层跳过，保留 DB 原 id，避免按 id 存的总和/封面整体错位。
         if bucket == "event_aniversary":
             continue
+        # VOLT 同理：volt_01 表名与内容不符，4 句全是 QUEEN'S ORDER 第 04 章
+        # （反击·后篇）开头战斗收尾的复制（line_key = event_queensorder_04_e_1..4）。
+        if bucket == "event_volt":
+            continue
         # 没有任何章节/台词的空单元（补充文本里的一批占位）不进目录
         if not segs or not lines:
             continue
