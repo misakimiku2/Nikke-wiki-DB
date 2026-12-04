@@ -8,6 +8,7 @@ import type {
 } from '../fadingData'
 import { fadingCgSrc } from '../fadingData'
 import { useFadingUI } from '../fadingI18n'
+import { hasFadingAffection, loadStoryIndex } from '../data'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import FadingIntro from './FadingIntro'
@@ -917,6 +918,18 @@ export default function FadingCold(p: FadingColdProps) {
   const { data, view, route, pageText, cgSrc, cgAlt, status, choices, ending,
     endingId, memoryUnlocked, found, endings, memories, unlockedMemories } = p
 
+  /* 「活动剧情」返回链接按 bucket 找 Marian 当前 id，不写死数字：
+     数据库重建后 Marian 的 id 从 663 漂到 670，旧链接会落到空单元或残留旧文件。 */
+  const [storyHref, setStoryHref] = useState('/story')
+  useEffect(() => {
+    loadStoryIndex()
+      .then((units) => {
+        const m = units.find(hasFadingAffection)
+        if (m) setStoryHref(`/story/${m.id}`)
+      })
+      .catch(() => {})
+  }, [])
+
   /* 换幕时序：淡出 → 新幕淡入 → CG 翻页（cf-page-turn .6s + .14s delay）
      → 翻页放完才开始逐字出正文，打字音也跟着一起开始。没有 CG 的页面直接出字。 */
   const hasCg = view === 'game' && !p.isRegionSelect && !!cgSrc
@@ -1159,7 +1172,7 @@ export default function FadingCold(p: FadingColdProps) {
               <button className="cf-btn on" onClick={() => p.onNavigate('routes')}>
                 <I n="play" /> {t('start_record')}
               </button>
-              <Link className="cf-btn cf-story-link" to="/story/663" title={t('enter_story')}>
+              <Link className="cf-btn cf-story-link" to={storyHref} title={t('enter_story')}>
                 <I n="book" /> {t('story')}
               </Link>
               <button className="cf-btn" onClick={() => p.onNavigate('memories')}><I n="mem" /> {t('memories')} {unlockedMemories.size}/{data.memories.length}</button>

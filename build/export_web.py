@@ -432,6 +432,13 @@ def main():
                 if s:
                     summaries[int(k)] = s
 
+    # 分支剧情映射：父活动 bucket -> 挂在详情页下方的子单元 bucket
+    branches_cfg = {}
+    br_path = os.path.join(ROOT, "build", "story_branches.json")
+    if os.path.exists(br_path):
+        with open(br_path, encoding="utf-8") as f:
+            branches_cfg = json.load(f).get("branches", {})
+
     units = []
     for (uid, cat, label, bucket, title, ch, segs, lines, source) in con.execute("""
         SELECT id, category, category_label, bucket, title, chapter_no,
@@ -440,6 +447,10 @@ def main():
     """):
         # 咨询对话已经集成到角色详情页底部，剧情目录里不再单独列一栏
         if cat == "counseling":
+            continue
+        # ANNIVERSARY 是 5 张相同占位表，各引用 FIRST AFFECTION 第 8 章同一句，
+        # 不是独立剧情。只在导出层跳过，保留 DB 原 id，避免按 id 存的总和/封面整体错位。
+        if bucket == "event_aniversary":
             continue
         # 没有任何章节/台词的空单元（补充文本里的一批占位）不进目录
         if not segs or not lines:
@@ -456,6 +467,29 @@ def main():
         if uid in summaries:
             unit["summary"] = summaries[uid]
         units.append(unit)
+
+    # 分支挂接：子单元保留独立详情与直链，只在目录页隐藏；父单元拿 branches 数组
+    by_bucket = {u["bucket"]: u for u in units}
+    for parent_bucket, children in branches_cfg.items():
+        parent = by_bucket.get(parent_bucket)
+        if not parent:
+            continue
+        links = []
+        for child in children:
+            cu = by_bucket.get(child["bucket"])
+            if not cu or cu is parent:
+                continue
+            cu["branchOf"] = parent["id"]
+            links.append({
+                "id": cu["id"], "cat": cu["cat"], "label": cu["label"],
+                "title": cu["title"],
+                "titles": cu.get("titles"),
+                "kind": child.get("kind", "分支剧情"),
+                "segments": cu["segments"], "lines": cu["lines"],
+                "cover": cu.get("cover"), "summary": cu.get("summary"),
+            })
+        if links:
+            parent["branches"] = links
 
     # 主线个别章节脚本里没有 CG（第1/5/18/25章），借相邻章节封面兜底
     for i, u in enumerate(units):

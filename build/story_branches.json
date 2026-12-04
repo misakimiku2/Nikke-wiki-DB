@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "note": "父活动 bucket -> 挂在详情页的分支单元。用 bucket 而非 id，避免重建 DB 后 id 漂移。kind 用于卡片上的类型标签。",
+  "branches": {
+    "event_bluewaterisland": [
+      { "bucket": "event_voltroad", "kind": "小游戏剧情" },
+      { "bucket": "event_volt", "kind": "剧情碎片" }
+    ],
+    "event_ce006": [
+      { "bucket": "event_nativeraid", "kind": "小游戏剧情" }
+    ],
+    "event_redash": [
+      { "bucket": "d_ex_redash", "kind": "外传" }
+    ],
+    "event_icedragonsaga": [
+      { "bucket": "event_dungeon_run", "kind": "小游戏剧情" }
+    ],
+    "event_eden": [
+      { "bucket": "event_rebuildeden", "kind": "小游戏剧情" }
+    ],
+    "event_perfectmaid": [
+      { "bucket": "event_dessertrush", "kind": "小游戏剧情" }
+    ],
+    "event_unbreakablesphere": [
+      { "bucket": "event_bubblemarch", "kind": "小游戏剧情" }
+    ],
+    "event_mostbeautifulmaid": [
+      { "bucket": "event_threecompanyrumble", "kind": "小游戏剧情" }
+    ],
+    "event_terminusticket": [
+      { "bucket": "event_azxservicetime", "kind": "小游戏剧情" }
+    ],
+    "event_acpuhohoholdit1": [
+      { "bucket": "event_mechapatroldrift", "kind": "小游戏剧情" }
+    ],
+    "event_boomtheghost": [
+      { "bucket": "event_bfgcleanup", "kind": "小游戏剧情" }
+    ],
+    "event_1yearalready": [
+      { "bucket": "event_1ann_mini", "kind": "纪念剧情" }
+    ]
+  }
+}

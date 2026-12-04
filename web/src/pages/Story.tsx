@@ -82,9 +82,8 @@ export default function Story() {
         <div className="story-grid">
           {shown.map((u) => {
             const title = pickLang(lang, u.title, u.titles?.en, u.titles?.ko, u.titles?.ja)
-            const hasBranchGame = u.id === 663
             return (
-              <article key={u.id} className={`story-card${hasBranchGame ? ' has-branch-game' : ''}`}>
+              <article key={u.id} className="story-card">
                 <Link to={`/story/${u.id}`} className="story-card-main">
                   <div className="story-cover">
                     {u.cover
@@ -111,12 +110,6 @@ export default function Story() {
                     </div>
                   </div>
                 </Link>
-                {hasBranchGame && (
-                  <Link to="/game/fadingaffection" className="story-branch-game">
-                    <span className="story-branch-title">FADING AFFECTION</span>
-                    <span className="story-branch-enter">{t('story_branch_enter')}</span>
-                  </Link>
-                )}
               </article>
             )
           })}

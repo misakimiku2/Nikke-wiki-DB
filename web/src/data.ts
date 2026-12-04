@@ -1328,10 +1328,27 @@ export type StoryUnit = {
   cover?: string | null
   /** 剧情简介：通读全文后撰写，缺失时卡片回退到首段摘录 */
   summary?: string
+  /** 被挂到某个父活动详情页的分支单元 id（目录页隐藏，直链/搜索仍可达） */
+  branchOf?: number
+  /** 父活动详情页下方的分支小卡 */
+  branches?: StoryBranch[]
 }
 
-export function isStoryUnitVisible(unit: Pick<StoryUnit, 'cat'>): boolean {
-  return unit.cat !== 'extra'
+export type StoryBranch = {
+  id: number
+  cat: string
+  label: string
+  title: string
+  titles?: { en?: string; ko?: string; ja?: string }
+  kind: string
+  segments: number
+  lines: number
+  cover?: string | null
+  summary?: string
+}
+
+export function isStoryUnitVisible(unit: Pick<StoryUnit, 'cat' | 'branchOf'>): boolean {
+  return unit.cat !== 'extra' && !unit.branchOf
 }
 
 /** [说话人, 说话人ID, 简体中文, 英文, 韩文, 日文] */
@@ -1353,6 +1370,15 @@ export type StoryDetail = {
   chapter: number | null
   source: string
   segments: StorySegment[]
+}
+
+/**
+ * 是否带 FADING AFFECTION 小游戏入口。
+ * 按 bucket 判定而非数字 id——重建数据库后 id 会漂移（Marian 曾是 663，现为 670），
+ * 但 bucket `event_marian1 + event_marian2` 稳定。
+ */
+export function hasFadingAffection(unit: { bucket: string }): boolean {
+  return unit.bucket.includes('event_marian')
 }
 
 /* 剧情内短信阅读器（build/export_story_sms.mjs）：

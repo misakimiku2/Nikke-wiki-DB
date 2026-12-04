@@ -1,13 +1,15 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  accentFor, charPortraitSmall, loadCharImages, loadCharMi, loadCharacters, loadStoryCast,
+  accentFor, charPortraitSmall, hasFadingAffection, loadCharImages, loadCharMi, loadCharacters, loadStoryCast,
   isStoryUnitVisible, loadStoryFlow, loadStoryIndex, loadStorySms, loadStoryUnit, mainBase, nf,
   type CharImages, type Character, type CounselFlow, type StoryCgRef, type StoryDetail, type StorySmsData, type StorySmsGroup, type StorySegment, type StoryUnit,
 } from '../data'
 import SpinePlayer from '../components/SpinePlayer'
 import StorySmsInline from '../components/StorySmsInline'
 import EventHero, { eventHeroSlug } from '../components/EventHero'
+import StoryBranches from '../components/StoryBranches'
+import GameBranchCard from '../components/GameBranchCard'
 import { usePageTitle } from '../usePageTitle'
 import { commanderName, pickLang, useLang, type ContentLang } from '../lang'
 import { fmt, useUI, type UIKey } from '../ui'
@@ -724,6 +726,7 @@ export default function StoryReader() {
   }
 
   const total = blocks.reduce((a, b) => a + b.lines.length, 0)
+  const currentUnit = index.find((u) => u.id === detail.id)
   const chapterSeg = chapterIndex !== null ? detail.segments[chapterIndex] : null
   const chapterTitle = chapterSeg && chapterIndex !== null
     ? (segTitle(lang, chapterSeg) || `第 ${chapterIndex + 1} 章`)
@@ -760,6 +763,11 @@ export default function StoryReader() {
         <div className="reader">
         <div className="reader-head">
           <Link to={backTo} className="reader-back">{t('reader_back_index')}</Link>
+          {currentUnit?.branchOf && (
+            <Link to={`/story/${currentUnit.branchOf}`} className="reader-back sb-back">
+              {t('story_branch_back')}
+            </Link>
+          )}
           <div className="reader-title">
             <span className="reader-cat">{t(`cat_${detail.cat}` as UIKey)}</span>
             <h1>{unitTitle}</h1>
@@ -784,10 +792,14 @@ export default function StoryReader() {
             <EventHero
               detail={detail}
               slug={eventHeroSlug(detail.id)}
-              cover={index.find((u) => u.id === detail.id)?.cover}
-              summary={index.find((u) => u.id === detail.id)?.summary}
+              cover={currentUnit?.cover}
+              summary={currentUnit?.summary}
             />
           )}
+          <StoryBranches
+            branches={currentUnit?.branches ?? []}
+            extra={hasFadingAffection(detail) ? <GameBranchCard /> : undefined}
+          />
           {cast.length > 0 && (
             <section className="story-cast">
               <h2 className="cast-heading">{t('story_cast')}</h2>
@@ -930,6 +942,11 @@ export default function StoryReader() {
         <Link to={chapterIndex !== null ? `/story/${detail.id}` : '/story'} className="reader-back">
           {chapterIndex !== null ? t('reader_back_chapters') : t('reader_back_index')}
         </Link>
+        {currentUnit?.branchOf && (
+          <Link to={`/story/${currentUnit.branchOf}`} className="reader-back sb-back">
+            {t('story_branch_back')}
+          </Link>
+        )}
         <div className="reader-title">
           <span className="reader-cat">{t(`cat_${detail.cat}` as UIKey)}</span>
           <h1>{chapterIndex !== null ? chapterTitle : unitTitle}</h1>
