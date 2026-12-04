@@ -291,7 +291,7 @@ def main():
 
     match_cache = {}
 
-    def match_cover(bucket, title):
+    def match_cover(bucket, title, min_r=0.80):
         """没有行级 CG 链接时，按活动名/CG 名做一次模糊匹配。"""
         key = norm_name(bucket)
         if len(key) < 3:
@@ -313,7 +313,7 @@ def main():
             elif r > best_r:
                 best_r, best = r, it
         val = None
-        if best and best_r >= 0.80:
+        if best and best_r >= min_r:
             val = best["h"]
         elif best_k and best_kr >= 0.95:
             val = best_k["h"]  # 只有活动主视觉时，名字完全对上才用
@@ -438,6 +438,22 @@ def main():
     if os.path.exists(br_path):
         with open(br_path, encoding="utf-8") as f:
             branches_cfg = json.load(f).get("branches", {})
+    # 分支子单元（小游戏/外传卡）不硬凑封面：这些单元没有行级 CG 链接，
+    # 模糊匹配只会凑出 SD 图集、谐音误配（dessertrush→Desert）或漂移残留
+    # （mechapatroldrift→梅里大招图）。只认 cg_cover_overrides.json 的手动
+    # 指定，没有就留空，卡片显示首字占位。
+    child_buckets = {c["bucket"] for ch in branches_cfg.values() for c in ch}
+    manual_cover = {}
+    ov_path = os.path.join(ROOT, "build", "cg_cover_overrides.json")
+    if os.path.exists(ov_path):
+        with open(ov_path, encoding="utf-8") as f:
+            for _k, _v in json.load(f).items():
+                if _k == "_note":
+                    continue
+                try:
+                    manual_cover[int(_k)] = _v if isinstance(_v, str) else _v.get("h")
+                except (ValueError, TypeError):
+                    continue
 
     units = []
     for (uid, cat, label, bucket, title, ch, segs, lines, source) in con.execute("""
@@ -464,7 +480,11 @@ def main():
         # 没有任何章节/台词的空单元（补充文本里的一批占位）不进目录
         if not segs or not lines:
             continue
-        cover = prev_cover.get(uid) or cover_of.get(uid) or match_cover(bucket, title)
+        if bucket in child_buckets:
+            # 小游戏分支卡：只认手动指定，绝不沿用 prev_cover / 模糊匹配。
+            cover = manual_cover.get(uid)
+        else:
+            cover = prev_cover.get(uid) or cover_of.get(uid) or match_cover(bucket, title)
         unit = {
             "id": uid, "cat": cat, "label": label, "bucket": bucket,
             "title": title, "chapter": ch, "segments": segs,
