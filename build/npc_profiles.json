@@ -134,6 +134,76 @@
       "intro_en": "If I feel the situation is critical, I'll tell you, and we can do what's necessary when the time comes.",
       "intro_ja": "ヤバそうになったら必ず言うっす。 その時手伝ってくださいっす。",
       "intro_ko": "위험해질 것 같으면 꼭 얘기하겠슴다. 그땐 도와주십쇼."
+    },
+    "13": {
+      "desc_zh": "银枪部队的机枪手。运输机坠毁后，她救醒指挥官，带他突围至集合点，编入04-F部队。\n她温柔认真，受伤时仍先安慰别人，把「我会保护您」当作承诺。作为玛丽亚博士的「玛丽亚」型号个体，她在死亡与重生中轮回；与7号相遇让她第一次拥有只属于自己的情感，甘愿把重逢变成初遇。",
+      "desc_en": "A machine gunner of the Silver Gun Squad. After the transport crashed, she revived the Commander, fought their way to the rendezvous point, and joined Squad 04-F.\nGentle and earnest, she comforts others first even when wounded, and treats \"I will protect you\" as a promise. As a Maria-model individual created by Doctor Maria, she was reborn again and again through death and revival. Meeting No. 7 gave her feelings that were truly her own—and made her willing to turn their reunion into a first meeting.",
+      "desc_ja": "シルバーガン部隊の機関銃射手。輸送機の墜落後、彼女は指揮官を蘇生させ、包囲を突破してランデブーポイントまで導き、分隊04-Fに編入された。\n優しく真面目で、傷を負ってもまず他人を安心させ、「私があなたをお守りします」を約束とする。マリア博士が造った「マリアモデル」の個体であり、死と再生を繰り返してきた。7号との出会いが彼女に初めて自分だけの感情を与え、再会を初対面に変えることもいとわなかった。",
+      "desc_ko": "실버건 스쿼드의 기관총 사수. 수송기가 추락한 뒤 그녀는 지휘관을 소생시키고, 포위를 뚫고 랑데부 포인트까지 이끌었으며, 스쿼드 04-F에 배속되었다.\n상냥하고 성실하며, 상처를 입고도 먼저 남을 안심시키고 '저는 당신을 지키니까요'를 약속으로 삼는다. 마리아 박사가 만든 '마리아 모델' 개체로, 죽음과 재생을 거듭해 왔다. 7호와의 만남은 그녀에게 처음으로 자신만의 감정을 주었고, 재회를 첫 만남으로 바꾸는 것도 마다하지 않게 했다.",
+      "intro_zh": "我会保护您。",
+      "intro_en": "I will protect you.",
+      "intro_ja": "私があなたをお守りします。",
+      "intro_ko": "저는 당신을 지키니까요."
+    },
+    "890": {
+      "desc_zh": "伯宁姆副司令的专属妮姬，擅长潜入、跟踪与情报交易。最初奉命监视指挥官、追查玛丽安，后被伊甸园扣作人质，索性留下担任联络与补给。\n她轻佻爱撒娇，常把旁人叫作「小蜜蜂」，看似只为自己盘算；实则适应力极强，重情重义，认定同伴后就会为伊甸园奔走，从不后悔自己的选择。",
+      "desc_en": "A Nikke exclusively assigned to Deputy Chief Burningum. Skilled in infiltration, tracking, and trading intelligence, she was first sent to watch the Commander and track down Marian, then ended up a hostage in Eden—and chose to stay as its liaison and supply runner.\nFlippant and fond of playing cute, she calls everyone \"little bees\" and seems to look out only for herself. In truth she adapts fast and cares deeply: once she accepts someone as a comrade, she will run across Eden for them and never regret a single choice.",
+      "desc_ja": "バーニンガム副司令官の専属ニケ。潜入や尾行、情報取引を得意とする。最初は指揮官の監視とマリアンの捜索を命じられ、後にエデンで人質となり、そのまま連絡役と補給係として残ることを選ぶ。\n軽口で甘えたがり、周囲を「小さな蜂」と呼び、自分だけの打算で動いているように見える。だが実際は順応力が高く情に厚い。仲間と認めた相手のためならエデンを駆け回り、自分の選択を一度も後悔しない。",
+      "desc_ko": "버닝엄 부사령관의 전속 니케. 잠입과 추적, 정보 거래에 능하며, 처음에는 지휘관 감시와 마리안 추적을 명받았다. 이후 에덴에서 인질이 되었지만, 그대로 남아 연락과 보급을 맡는다.\n가볍게 말하고 애교를 부리며 남들을 '작은 꿀벌'이라 부르고, 겉보기에는 자기 이익만 챙기는 듯하다. 그러나 실제로는 적응력이 뛰어나고 정이 깊어, 동료로 인정한 상대를 위해서라면 에덴 곳곳을 뛰어다니며 자신의 선택을 단 한 번도 후회하지 않는다.",
+      "intro_zh": "所有这一切，我一次都没有后悔过。",
+      "intro_en": "I don't regret a single thing.",
+      "intro_ja": "全部、一度も後悔してないの。",
+      "intro_ko": "단 하나도 후회 안 해."
+    },
+    "9003": {
+      "desc_zh": "方舟传奇偶像制作人，作词、作曲、编舞与制作皆能。曾打造普丽缇，因「方舟没有星星」而隐退，后被尼恩从更生馆请出，担任T.T. STAR的制作人。\n她刻薄挑剔，嘴硬心软，把偶像视为照亮方舟黑暗的星星；明知偶像终会褪色，仍愿为延长那道光而工作。",
+      "desc_en": "A legendary idol producer of the Ark, skilled in lyrics, composition, choreography, and production. She built Pretty's career, retired because \"there are no stars in the Ark,\" and was later sprung from the Rehabilitation Center by Neon to produce T.T. STAR.\nSharp-tongued and exacting but soft-hearted, she sees idols as stars lighting the Ark's darkness. She knows every star eventually fades, yet still works to stretch that light a little longer.",
+      "desc_ja": "アークの伝説的なアイドルプロデューサー。作詞、作曲、振り付け、プロデュースをこなす。プリティーを育てたが、「アークに星はない」として引退。後にネオンに更生館から連れ出され、T.T. STARのプロデューサーを務める。\n口が悪く細かいが、根は優しい。アイドルをアークの暗闇を照らす星と考え、星がいつか色褪せると知りながらも、その光を少しでも長く保とうとする。",
+      "desc_ko": "방주의 전설적인 아이돌 프로듀서. 작사, 작곡, 안무, 프로듀싱을 모두 해낸다. 프리티를 키워냈지만 '방주에는 별이 없어서' 은퇴했고, 이후 네온에 의해 갱생관에서 나와 T.T. STAR의 프로듀서를 맡는다.\n말이 거칠고 까다롭지만 속은 여리다. 아이돌을 방주의 어둠을 밝히는 별로 여기며, 별이 언젠가 빛을 잃는다는 걸 알면서도 그 빛을 조금이라도 더 이어 가려 한다.",
+      "intro_zh": "因为方舟没有星星。",
+      "intro_en": "Because there are no stars in the Ark.",
+      "intro_ja": "アークには星がないから。",
+      "intro_ko": "방주에는 별이 없으니까."
+    },
+    "9018": {
+      "desc_zh": "V.T.C.的「圣下」，看似十岁出头的白发少女，实为靠移植大脑、不断更换年轻躯体活到现在的纯人类。遭内部背叛后，被遗弃在外缘区两年。\n她挑剔傲慢，却在翻厨余桶、被野鼠围殴的日子里，被清洁工「老三」的善意软化；脖子上的钥匙既是V.T.C.的技术结晶，也是她的执念。",
+      "desc_en": "\"Her Holiness\" of V.T.C. To the eye, a white-haired girl barely past ten; in truth, a pure human who has lived on by transplanting her brain into young bodies again and again. After being betrayed from within, she was abandoned in the Outer Rim for two years.\nHaughty and fastidious, she is softened by the kindness of \"Third,\" a cleaner, while surviving on scraps and beatings from the street children. The key around her neck is both a crystallization of V.T.C. technology and an obsession she cannot let go.",
+      "desc_ja": "V.T.C.の「聖下」。見た目は十歳過ぎの白髪の少女だが、実際は脳を移植し、若い肉体を次々に替えて生き続けてきた純粋な人間。内部の裏切りにより、アウターリムに二年間捨て置かれる。\n気難しく傲慢だが、生ゴミを漁り、野良の子供たちに殴られる日々のなかで、清掃員「ストール3世」の優しさに心をほどいていく。首の鍵はV.T.C.の技術の結晶であり、彼女が手放せない執念でもある。",
+      "desc_ko": "V.T.C.의 '성하'. 겉보기에는 열 살 조금 넘은 백발 소녀지만, 실제로는 뇌를 이식해 젊은 육체를 계속 갈아입으며 살아온 순수 인간이다. 내부의 배신으로 아우터 림에 버려져 2년을 보낸다.\n까다롭고 오만하지만, 음식물 쓰레기를 뒤지고 거리의 아이들에게 얻어맞는 나날 속에서 청소부 '스톨 3세'의 다정함에 마음을 연다. 목에 건 열쇠는 V.T.C. 기술의 결정체이자 그녀가 놓지 못하는 집념이다.",
+      "intro_zh": "他们都称我为「圣下」。",
+      "intro_en": "I used to be called \"Your Holiness.\"",
+      "intro_ja": "聖下と呼ばれていたわ。",
+      "intro_ko": "성하라고 불렸다."
+    },
+    "9019": {
+      "desc_zh": "外缘区红灯区的清洁工，因在公厕第三个隔间被发现而得名「老三」。视力与身体都被恶劣环境拖垮，却仍温和务实，收留了落魄的「公主」。\n她没进过方舟，也没见过真正的光，却比谁都懂得怎么在「噩梦」里活下去；对普林瑟斯的照顾不求回报，只希望对方能过得比自己好。",
+      "desc_en": "A cleaner in the red-light district of the Outer Rim, nicknamed \"Third\" because she was found in the third stall of a public restroom. Her eyesight and health have been worn down by the slums, yet she stays gentle and practical—and takes in the fallen \"Princess.\"\nShe has never been to the Ark and never seen true light, but she knows better than anyone how to survive in Ephialtes. She asks nothing for caring for Princess, only that the other girl end up better off than she is.",
+      "desc_ja": "アウターリムの歓楽街で働く清掃員。公衆トイレの三番目の個室で見つかったため「3世」と呼ばれる。劣悪な環境で視力も体も蝕まれているが、穏やかで現実的で、落ちぶれた「プリンセス」を引き取る。\nアークに行ったことも、本当の光を見たこともないのに、「バッドドリーム」で生き抜く術を誰よりも知っている。プリンセスへの世話を何も求めず、ただ相手が自分より幸せになることを願う。",
+      "desc_ko": "아우터 림의 홍등가에서 일하는 청소부. 공용 화장실 세 번째 칸에서 발견되어 '셋째'라는 별명이 붙었다. 열악한 환경에 시력과 몸이 망가졌지만, 온화하고 현실적이며 몰락한 '프린세스'를 거둔다.\n방주에 가 본 적도, 진짜 빛을 본 적도 없지만, '배드 드림'에서 살아남는 법은 누구보다 잘 안다. 프린세스를 돌보는 데 아무것도 바라지 않고, 그저 상대가 자신보다 나은 삶을 살기를 바란다.",
+      "intro_zh": "我是第三个在那隔间里被发现的小孩。",
+      "intro_en": "Anyway, I was the third kid they found in that stall.",
+      "intro_ja": "その物置で見つかった3番目の子が私。",
+      "intro_ko": "그 칸에서 발견된 아이 중 내가 세 번째."
+    },
+    "9030": {
+      "desc_zh": "米西利斯工业CEO，舒恩与智恩的父亲。以效率衡量一切，把两个女儿当作继承人反复比较，也为布局地面通信调动量产妮姬与净化设备。\n他冷酷精算，故意不给舒恩想要的父爱，认定「一旦满足就会停滞」；卸任并把CEO交给舒恩后，独自前往红色区域。",
+      "desc_en": "CEO of Missilis Industry and father of Syuen and Jien. He measures everything by efficiency, weighs his two daughters against each other as heirs, and quietly moves mass-produced Nikkes and purification equipment to lay the groundwork for surface communications.\nCold and calculating, he deliberately withholds the paternal love Syuen craves, convinced that \"anyone who is satiated is bound to stagnate.\" After stepping down and handing the CEO seat to Syuen, he heads alone for the red zone.",
+      "desc_ja": "ミシリス・インダストリーのCEOで、シュエンとジエンの父親。何でも効率で測り、二人の娘を後継者として比べ続ける。地上通信の布石のため、量産型ニケと浄化装置を密かに動かす。\n冷徹で計算高く、シュエンが求める父親の愛をあえて与えない。「満たされてしまえば、それ以上成長しなくなる」と信じている。CEOの座をシュエンに譲った後、単身で赤いエリアへ向かう。",
+      "desc_ko": "미실리스 인더스트리의 CEO이자 슈엔과 지엔의 아버지. 모든 것을 효율로 재고, 두 딸을 후계자로 끊임없이 비교한다. 지상 통신을 위한 포석으로 양산형 니케와 정화 장비를 움직인다.\n냉철하고 계산이 빠르며, 슈엔이 원하는 아버지의 사랑을 일부러 주지 않는다. '만족한 것은 정체되기 마련'이라 믿기 때문이다. CEO 자리를 슈엔에게 넘긴 뒤, 홀로 붉은 영역으로 향한다.",
+      "intro_zh": "因为一旦满足了，就会停滞不前。",
+      "intro_en": "Anyone who is satiated is bound to stagnate.",
+      "intro_ja": "満たされてしまえば、それ以上成長しなくなる。",
+      "intro_ko": "만족한 것들은 정체되기 마련이니까."
+    },
+    "9024": {
+      "desc_zh": "泰特拉的顶级偶像，偶像排行榜第一名，也是阿妮斯学生时代的班长与霸凌者。为了压过阿妮斯而成为妮姬，却始终追不上普丽缇的影子。\n她高傲好胜，习惯用挑衅掩饰不安；对阿妮斯既有旧怨，也有真心的歉意。为阻止T.T. STAR主流出道，她不惜编造谎言，也因此付出代价。",
+      "desc_en": "A top idol of Tetra Line and the number-one singer on the charts—and Anis's class president and bully back in school. She became a Nikke to surpass Anis, yet never caught up to Pretty's shadow.\nProud and fiercely competitive, she hides her insecurity behind provocation. She harbors both an old grudge against Anis and a sincere apology for her; to stop T.T. STAR's mainstream debut, she resorts to a lie, and pays the price for it.",
+      "desc_ja": "テトララインのトップアイドルで、アイドルランキング一位。アニスの学生時代の委員長であり、いじめっ子でもあった。アニスを見返すためにニケになったが、プリティーの影には届かない。\n高慢で負けず嫌い、不安を挑発で隠す。アニスには昔のわだかまりと、本心からの謝罪の両方を抱いている。T.T. STARのメジャーデビューを阻むため、嘘までつき、その代償を払うことになる。",
+      "desc_ko": "테트라 라인의 톱 아이돌이자 아이돌 랭킹 1위. 아니스의 학창 시절 반장이자 괴롭힘을 일삼은 장본인이기도 하다. 아니스를 이기려고 니케가 되었지만, 프리티의 그림자에는 끝내 닿지 못한다.\n거만하고 승부욕이 강하며, 불안을 도발로 감춘다. 아니스에게 옛 앙금과 진심 어린 사과를 동시에 품고 있다. T.T. STAR의 메이저 데뷔를 막으려고 거짓말까지 했고, 그 대가를 치른다.",
+      "intro_zh": "我也变成妮姬了。为了当偶像。",
+      "intro_en": "I became a Nikke too, to become a pop star.",
+      "intro_ja": "私もニケになったのよ。アイドルになるために。",
+      "intro_ko": "나도 니케가 됐어. 아이돌이 되려고."
     }
   }
 }
