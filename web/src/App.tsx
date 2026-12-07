@@ -12,6 +12,8 @@ import CgGallery from './pages/CgGallery'
 import CgView from './pages/CgView'
 import CgAlbums from './pages/CgAlbums'
 import StoryCovers from './pages/StoryCovers'
+import Games from './pages/Games'
+import WhiteMemory from './pages/WhiteMemory'
 import FadingAffection from './pages/FadingAffection'
 import FadingUiEditor from './pages/FadingUiEditor'
 import CgSceneEditor from './pages/CgSceneEditor'
@@ -26,7 +28,8 @@ const NAV: { to: string; end?: boolean; label: UIKey; drawerOnly?: boolean }[] =
   { to: '/story', label: 'nav_story' },
   { to: '/search', label: 'nav_search' },
   { to: '/cg', label: 'nav_cg' },
-  { to: '/game/fadingaffection', label: 'nav_minigame' },
+  /* 小游戏先进选择页（/game）：注册表在 games.ts，各游戏有自己的 /game/<id> */
+  { to: '/game', label: 'nav_minigame' },
   { to: '/notice', label: 'notice_title', drawerOnly: true },
 ]
 
@@ -197,6 +200,8 @@ export default function App() {
         <Route path="/notice/:slug" element={<NoticeDetail />} />
         <Route path="/cg" element={<CgGallery />} />
         <Route path="/cg/:name" element={<CgView />} />
+        <Route path="/game" element={<Games />} />
+        <Route path="/game/whitememory" element={<WhiteMemory />} />
         <Route path="/game/fadingaffection" element={<FadingAffection />} />
         {/* UI 拼图编辑器同样是 dev-only：把原版 UI 纹理拖到画布上肉眼拼位置，
             导出 JSON / CSS 后再精确落到 fading.css，省去靠截图描述的往返 */}

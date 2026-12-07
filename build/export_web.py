@@ -477,6 +477,11 @@ def main():
         # 没有任何章节/台词的空单元（补充文本里的一批占位）不进目录
         if not segs or not lines:
             continue
+        # 小游戏台词表（补充文本里的 whitememory）也不进目录：/game/whitememory 已经把
+        # 六张 EventTextAdventure 表整段还原，这份 unit 只是同一批文本的平铺副本，
+        # 留着只会在搜索 / CG 关联 / 预渲染里多出一条重复入口。
+        if cat == "extra" and bucket == "whitememory":
+            continue
         if bucket in child_buckets:
             # 小游戏分支卡：只认手动指定，绝不沿用 prev_cover / 模糊匹配。
             cover = manual_cover.get(uid)

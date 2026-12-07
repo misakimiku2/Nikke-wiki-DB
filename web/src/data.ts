@@ -166,7 +166,7 @@ export function charPortrait(base: string | null, mi: Set<string>): string | nul
   return charArt(base)
 }
 
-/** 小尺寸消费点（登场角色卡 88px、皮肤切换缩略图 54px）用 128px 的 _s 变体：
+/** 小尺寸消费点（登场角色卡 88px、皮肤切换缩略图 54px、剧情聊天头像 48px）用 128px 的 _s 变体：
  *  256 原图在这个尺寸下双线性降采样 3-5 倍，发丝/轮廓会走出样锯齿 */
 export function charPortraitSmall(base: string | null, mi: Set<string>): string | null {
   if (!base) return null
@@ -1361,8 +1361,9 @@ export type StoryLine = [string, string, string, string?, string?, string?]
 export type StoryCgRef = { h: string; n: string; d?: string }
 
 /** e = 段内 CG 事件：[台词行下标, 该行起的 CG 集合]
- *  ts = 段落标题的其他语言（zh = t 本体），顺序 [en, ko, ja]，缺语言时为空串 */
-export type StorySegment = { g: string; t: string; ts?: [string?, string?, string?]; l: StoryLine[]; e?: [number, StoryCgRef[]][] }
+ *  ts = 段落标题的其他语言（zh = t 本体），顺序 [en, ko, ja]，缺语言时为空串
+ *  vk = 段内行下标 → 语音 key（只收录有音频的行，见 story_voices.json） */
+export type StorySegment = { g: string; t: string; ts?: [string?, string?, string?]; l: StoryLine[]; e?: [number, StoryCgRef[]][]; vk?: Record<string, string> }
 
 export type StoryDetail = {
   id: number
@@ -1374,6 +1375,39 @@ export type StoryDetail = {
   chapter: number | null
   source: string
   segments: StorySegment[]
+}
+
+/** 剧情语音索引（build/export_story_voices.py 产出）：
+ *  groups = 章节 → 语言 → 雪碧图；lines = 行 key → 语言 → 起止秒。 */
+export type StoryVoiceSpan = { s: number; e: number }
+export type StoryVoiceEvent = {
+  title: string
+  langs: string[]
+  groups: Record<string, Record<string, { f: string }>>
+  lines: Record<string, Record<string, StoryVoiceSpan>>
+}
+
+let cacheStoryVoices: Record<string, StoryVoiceEvent> | null = null
+
+export async function loadStoryVoices(): Promise<Record<string, StoryVoiceEvent>> {
+  if (cacheStoryVoices) return cacheStoryVoices
+  try {
+    const d = await getJSON<{ items: Record<string, StoryVoiceEvent> }>('/data/story_voices.json')
+    cacheStoryVoices = d.items || {}
+  } catch {
+    cacheStoryVoices = {}
+  }
+  return cacheStoryVoices
+}
+
+/** 按剧情 bucket（如 event_acpuhohoholdit1）找所属活动的语音包。 */
+export function voiceEventFor(
+  voices: Record<string, StoryVoiceEvent>, bucket: string,
+): StoryVoiceEvent | null {
+  for (const [id, ev] of Object.entries(voices)) {
+    if (bucket === id || bucket.startsWith(id) || bucket.startsWith('event_' + id)) return ev
+  }
+  return null
 }
 
 /**

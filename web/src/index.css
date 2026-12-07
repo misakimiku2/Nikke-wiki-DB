@@ -2471,9 +2471,32 @@ img { display: block; }
   border-bottom: 1px solid var(--line);
   transition: border-color .35s;}
 .line { margin-bottom: 20px; }
+.chat-row { display: flex; align-items: flex-start; gap: 11px; }
+.chat-body { flex: 1; min-width: 0; }
+.chat-body > p { margin-top: 6px; }
+/* 头像与「名字 + 语音按钮」同高；没有语音时名字在头像高度内居中 */
+.chat-meta {
+  min-height: 48px; display: flex; flex-direction: column;
+  align-items: flex-start; justify-content: center; gap: 6px;
+}
+.chat-meta.has-voice { justify-content: flex-start; }
+.line-avatar {
+  display: block; flex: none; box-sizing: border-box;
+  width: 48px; height: 48px; overflow: hidden;
+  border: 1px solid var(--line-2); background: var(--bg-2);
+  color: var(--dim-2);
+}
+/* 和站内会话头像（.mc-avatar）保持一致：1:2 头肩图按宽度缩放后裁掉下半部分。
+   不要用 object-fit：Chromium 在方形容器里 cover 这张图时边缘会有锯齿。 */
+.line-avatar img {
+  display: block; width: 100%; height: auto;
+  margin-top: -7px;
+}
+.line-avatar.default { display: flex; align-items: center; justify-content: center; }
+.line-avatar.default svg { width: 64%; height: 64%; }
 .line .spk {
   display: block; font-size: 13.5px; font-weight: 800;
-  letter-spacing: .04em; margin-bottom: 5px;
+  letter-spacing: .04em; margin: 0;
   color: var(--dim);
 }
 .line p {
@@ -2481,6 +2504,16 @@ img { display: block; }
   white-space: pre-wrap; word-break: break-word;
 }
 .line.narr p { color: var(--text-2); font-style: italic; }
+.line-voice {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 24px; padding: 0;
+  border: 1px solid var(--line); border-radius: 2px;
+  background: transparent; color: var(--dim);
+  cursor: pointer;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.line-voice:hover { color: var(--text); border-color: var(--line-2); }
+.line-voice.on { color: var(--text); background: var(--bg-2); border-color: var(--line-2); }
 
 .reader-foot {
   display: flex; gap: 12px; justify-content: space-between;
@@ -2514,6 +2547,10 @@ img { display: block; }
   .seg { margin-bottom: 34px; }
   .line { margin-bottom: 15px; }
   .line p { font-size: 16.5px; line-height: 1.85; }
+  .line-avatar { width: 44px; height: 44px; }
+  .chat-row { gap: 9px; }
+  .chat-meta { min-height: 44px; }
+  .line-voice { width: 26px; height: 22px; }
   .reader-foot { margin-top: 44px; padding-top: 22px; gap: 10px; }
   /* 底栏按钮整行堆叠：触区大，长标题（下一话：xxx）不挤压 */
   .reader-foot .btn {
@@ -4778,4 +4815,77 @@ body.immersive-mode .cv-shell .cv-main {
      面板按钮会被挡掉，看起来像「功能少了一块」 */
   z-index: 3;
   background: #0b0d14;
+}
+
+/* ==================== 小游戏选择页（/game） ==================== */
+.games-lead {
+  max-width: 720px; margin: -8px 0 28px;
+  font-size: 13px; line-height: 1.9; color: var(--text-2);
+}
+.games-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 18px;
+}
+/* 卡片：左侧 3:4 海报 + 右侧信息；每款小游戏用自己界面里的点缀色（--g-accent） */
+.game-tile {
+  position: relative; display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line);
+  transition: border-color .18s, transform .18s;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+.game-tile:hover { border-color: var(--line-2); transform: translateY(-3px); }
+.game-tile-main {
+  flex: 1; min-width: 0; display: flex; gap: 16px; padding: 14px 14px 12px;
+  color: inherit; text-decoration: none;
+}
+.game-tile-main:focus-visible { outline: 2px solid var(--red); outline-offset: -3px; }
+.game-poster {
+  position: relative; flex: none; width: 150px; aspect-ratio: 3 / 4;
+  overflow: hidden; border-radius: 6px; background: var(--surface-2);
+}
+.game-poster img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
+  transition: transform .35s;
+}
+.game-tile:hover .game-poster img { transform: scale(1.04); }
+.game-no {
+  position: absolute; top: 8px; left: 8px; padding: 2px 6px;
+  font-family: ui-monospace, "Microsoft YaHei", "PingFang SC", monospace;
+  font-size: 10px; font-weight: 700; letter-spacing: .06em;
+  color: #fff; background: rgba(0,0,0,.6);
+}
+.game-new {
+  position: absolute; top: 8px; right: 8px; padding: 2px 6px;
+  font-family: ui-monospace, "Microsoft YaHei", "PingFang SC", monospace;
+  font-size: 10px; font-weight: 800; letter-spacing: .08em;
+  color: #0b0b10; background: var(--g-accent, var(--amber));
+}
+.game-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 2px 0 0; }
+.game-body h3 {
+  margin: 0; font-size: 19px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15;
+}
+.game-sub { margin: 0; font-size: 12px; letter-spacing: .08em; color: var(--g-accent, var(--text-2)); }
+.game-lead {
+  margin: 3px 0 0; font-size: 12px; line-height: 1.75; color: var(--text-2);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.game-meta {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 10px;
+  font-family: ui-monospace, "Microsoft YaHei", "PingFang SC", monospace;
+  font-size: 10.5px; letter-spacing: .05em; color: var(--dim);
+}
+.game-meta .tag { border: 1px solid var(--line-2); padding: 0 6px; line-height: 1.6; }
+.game-go { margin-top: 9px; font-size: 12px; font-weight: 700; color: var(--text); }
+.game-go i { font-style: normal; margin-left: 4px; display: inline-block; transition: transform .18s; }
+.game-tile:hover .game-go i { transform: translateX(4px); }
+.game-event {
+  display: block; padding: 8px 14px; border-top: 1px solid var(--line);
+  font-size: 11px; color: var(--dim); text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.game-event:hover { color: var(--text); background: var(--bg-2); }
+@media (max-width: 620px) {
+  .games-grid { grid-template-columns: 1fr; gap: 12px; }
+  .game-tile-main { gap: 12px; padding: 12px 12px 11px; }
+  .game-poster { width: 116px; }
+  .game-body h3 { font-size: 16px; }
 }

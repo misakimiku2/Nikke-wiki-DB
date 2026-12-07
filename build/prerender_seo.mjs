@@ -191,6 +191,10 @@ const urls = [
   '/story',
   '/cg',
   '/notice',
+  // 小游戏选择页 + 各小游戏本体；新游戏上站时在这里补一行（注册表在 web/src/games.ts）
+  '/game',
+  '/game/fadingaffection',
+  '/game/whitememory',
   ...chars.map((c) => `/characters/${c.id}/`),
   ...storyUnits.map((u) => `/story/${u.id}/`),
   ...cgItems.map((g) => `/cg/${g.n}/`),

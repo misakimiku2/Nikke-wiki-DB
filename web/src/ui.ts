@@ -191,6 +191,8 @@ const DICT = {
   reader_hud_show: ['展开悬浮按钮', 'Show quick actions', '퀵 버튼 펼치기', 'クイックボタンを表示'],
   reader_hud_hide: ['收起悬浮按钮', 'Hide quick actions', '퀵 버튼 접기', 'クイックボタンを隠す'],
   reader_open_cg: ['打开 CG 查看器', 'Open CG viewer', 'CG 뷰어 열기', 'CGビューアを開く'],
+  reader_voice: ['播放语音', 'Play voice', '음성 재생', 'ボイス再生'],
+  reader_voice_pause: ['暂停语音', 'Pause voice', '음성 일시정지', 'ボイス停止'],
   unit_chapters: ['章', 'chapters', '장', '章'],
   hero_text_lang: ['简体中文文本', 'English text', '한국어 텍스트', '日本語テキスト'],
   hero_poster_alt: ['{n} 主视觉', '{n} key visual', '{n} 키 비주얼', '{n}キービジュアル'],
@@ -583,6 +585,16 @@ const DICT = {
   ssi_badge: ['巴拉短信', 'In-story SMS', '스토리 속 SMS', '物語内ショートメール'],
   reader_next_ch_colon: ['下一章：', 'Next chapter: ', '다음 챕터: ', '次のチャプター：'],
   chapter_fmt: ['第 {n} 章', 'Chapter {n}', '제 {n}장', '第{n}チャプター'],
+  /* ---- 小游戏选择页（/game） ---- */
+  games_title: ['全部小游戏', 'All Mini Games', '전체 미니게임', 'すべてのミニゲーム'],
+  games_lead: ['活动里的分支小游戏，按客户端数据原样还原：页面、选项、解锁条件与结局都能在网页里重走一遍，进度保存在本地。', 'Branch mini-games from events, rebuilt from client data: pages, choices, unlock conditions and endings can all be replayed in the browser, with progress saved locally.', '이벤트의 분기 미니게임을 클라이언트 데이터 그대로 재현했습니다. 페이지, 선택, 해제 조건, 결말을 웹에서 다시 걸을 수 있고 진행도는 로컬에 저장됩니다.', 'イベントの分岐ミニゲームをクライアントデータのまま再現。ページ・選択・解放条件・結末をブラウザでなぞれます。進行度はローカルに保存されます。'],
+  games_enter: ['进入游戏', 'Play', '플레이', 'プレイ'],
+  games_from_event: ['所属活动', 'Event', '이벤트', 'イベント'],
+  games_stat_routes: ['{n} 条记录', '{n} Records', '기록 {n}개', '記録 {n}'],
+  games_stat_locations: ['{n} 片区域', '{n} Areas', '지역 {n}곧', 'エリア {n}'],
+  games_stat_endings: ['{n} 个结局', '{n} Endings', '결말 {n}개', 'エンディング {n}'],
+  games_new: ['NEW', 'NEW', 'NEW', 'NEW'],
+  games_note: ['DATA FROM CLIENT · 小游戏数据与素材来自客户端本地解包，仅供学习交流', 'DATA FROM CLIENT · Mini-game data and assets are extracted from the local client for learning purposes only', 'DATA FROM CLIENT · 미니게임 데이터와 소재는 로컬 클라이언트에서 추출하였으며 학습용으로만 제공됩니다', 'DATA FROM CLIENT · ミニゲームのデータと素材はローカルクライアントから抽出したもので、学習目的のみにご利用ください'],
 } satisfies Record<string, Row>
 
 export type UIKey = keyof typeof DICT

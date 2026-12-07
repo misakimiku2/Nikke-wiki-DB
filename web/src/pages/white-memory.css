@@ -1,0 +1,452 @@
+/* ===== WHITE MEMORY 小游戏（/game/whitememory）=====
+   原版是 1080×1920 竖屏设计稿，没有 CanvasScaler，运行时由 View 壳按屏幕高度缩放居中。
+   这里同样的做法：.wm-root 占满站点顶栏以下；.wm-stage 是 1080×1920 的舞台，
+   用 transform: scale(k) 缩放（k = min(根宽/1080, 根高/1920)），所有子元素都按设计稿坐标
+   绝对定位，单位就是设计稿的 px。地图 / 探索 / 结算的纸纹和标题 / 主菜单的插画
+   由容器算好尺寸铺出舞台之外，根节点负责裁切。 */
+
+.wm-root {
+  position: relative; height: calc(100vh - 64px); overflow: hidden; background: #000; color: #fcfcf9;
+  font-family: "PingFang SC", "Microsoft YaHei", "Malgun Gothic", "Apple SD Gothic Neo", "Hiragino Sans",
+    "Yu Gothic UI", "Noto Sans KR", "Noto Sans SC", system-ui, sans-serif;
+  font-weight: 700; -webkit-font-smoothing: antialiased;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation; color-scheme: dark;
+}
+.wm-root.wm-full { height: 100dvh; }
+.wm-root, .wm-root * { scrollbar-width: none; -ms-overflow-style: none; }
+.wm-root *::-webkit-scrollbar { width: 0; height: 0; display: none; background: transparent; }
+.wm-root img { -webkit-user-drag: none; user-select: none; pointer-events: none; }
+.wm-root :where(button) {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
+  cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; appearance: none;
+}
+.wm-root button:disabled { cursor: default; }
+
+.wm-stage {
+  position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px;
+  transform: translate(-50%, -50%) scale(var(--k, 0)); transform-origin: 50% 50%;
+}
+.wm-view, .wm-pop { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+
+/* ---------- 通用 ---------- */
+
+.wm-vignette { pointer-events: none; background: radial-gradient(ellipse 64% 62% at 50% 46%, transparent 38%, rgba(0, 0, 0, .6) 100%); }
+/* 插画四周的压暗：prefab img_gradi_t/b/l/r，都是 2800 宽（插画那么宽），黑 → 透明线性渐变 */
+.wm-shade-t, .wm-shade-b, .wm-shade-l, .wm-shade-r { position: absolute; pointer-events: none; }
+.wm-shade-t { left: -860px; top: -40px; width: 2800px; height: 220px; background: linear-gradient(#000, rgba(0, 0, 0, 0)); }
+.wm-shade-b { left: -860px; top: 1702px; width: 2800px; height: 258px; background: linear-gradient(rgba(0, 0, 0, 0), #000); }
+.wm-shade-l { left: -860px; top: 0; width: 194.2px; height: 1920px; background: linear-gradient(90deg, #000, rgba(0, 0, 0, 0)); }
+.wm-shade-r { left: 1754.6px; top: 0; width: 185.4px; height: 1920px; background: linear-gradient(270deg, #000, rgba(0, 0, 0, 0)); }
+/* 上下两条网点：黑点方格，录屏里量到周期约 8 设计像素、点径约 3.5；越靠画面外越实，向内渐隐 */
+.wm-dots-t, .wm-dots-b {
+  position: absolute; left: -860px; width: 2800px; pointer-events: none;
+  background-image: radial-gradient(circle, #000 0 1.75px, rgba(0, 0, 0, 0) 2.1px); background-size: 8px 8px;
+}
+.wm-dots-b { top: 1797px; height: 123px; -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 70%); mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 70%); }
+.wm-dots-t { top: 0; height: 110px; -webkit-mask-image: linear-gradient(#000 25%, rgba(0, 0, 0, 0)); mask-image: linear-gradient(#000 25%, rgba(0, 0, 0, 0)); }
+
+.wm-in { animation: wm-fade .35s ease-out both; }
+.wm-late, .wm-later { position: absolute; inset: 0; pointer-events: none; }
+.wm-late > *, .wm-later > * { pointer-events: auto; }
+.wm-late { animation: wm-fade .17s ease-out .5s both; }
+.wm-later { animation: wm-fade .3s ease-out 1.05s both; }
+
+.wm-new { position: absolute; width: 74.4px; height: 46.3px; pointer-events: none; isolation: isolate; }
+.wm-new i { position: absolute; inset: 0; background: rgb(0, 255, 81); }
+.wm-new img { position: relative; display: block; width: 100%; height: 100%; mix-blend-mode: multiply; }
+
+/* ---------- 标题页 ---------- */
+
+/* 原版标题页整屏压暗约 36%（录屏里最亮处稳定在 162/255），像盖着一层「等待点击」的黑纱 */
+.wm-title { cursor: pointer; }
+.wm-title::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .36); pointer-events: none; }
+/* TOUCH TO CONTINUE：prefab btn_next 是黑条 (230.9,1599.5, 618×47, 黑 .686) + 48 号白字居中，字在黑纱之上 */
+.wm-touch {
+  position: absolute; left: 198.2px; top: 1576.5px; width: 683.5px; height: 99px; display: flex; align-items: center;
+  justify-content: center; pointer-events: none; z-index: 1;
+  font-size: 46px; font-weight: 500; letter-spacing: .06em; text-indent: .06em; color: rgba(255, 255, 255, .72);
+  text-shadow: 0 0 3px rgba(0, 0, 0, .9), 0 0 1px rgba(0, 0, 0, .9);
+}
+.wm-touch::before {
+  content: ""; position: absolute; left: 61.7px; top: 23px; width: 560px; height: 47.3px; background: rgba(0, 0, 0, .686);
+}
+.wm-touch { isolation: isolate; }
+.wm-spine { pointer-events: none; }
+
+/* ---------- 主菜单 ---------- */
+
+.wm-glitch {
+  position: absolute; left: 130px; top: 1400px; width: 940px; height: 110px; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .12) 30%, rgba(255, 255, 255, .2) 50%, rgba(255, 255, 255, .12) 70%, transparent);
+  animation: wm-glitch .32s linear 1.18s both;
+}
+/* 随身听面板：原版机壳带着约 -6° 的倾角，屏幕里的内容跟着外壳一起转。
+   下面的坐标都是「未旋转的机壳」坐标（机壳图 983×614 的左上角为原点）。 */
+.wm-device {
+  position: absolute; left: 103.1px; top: 1385.9px; width: 983.3px; height: 614px;
+  transform: rotate(-6deg); transform-origin: 50% 50%;
+}
+.wm-dev-light { position: absolute; left: 229.1px; top: 98.2px; width: 16px; height: 42px; background: #f7d826; }
+.wm-disc {
+  position: absolute; width: 60px; height: 80px; border-radius: 6px; background: #e8b12a;
+  box-shadow: inset 0 -13px 0 rgba(0, 0, 0, .12); display: flex; align-items: flex-end; justify-content: center;
+}
+.wm-disc i {
+  position: absolute; left: 8px; right: 8px; top: 7px; height: 20px; border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #fbe27a 0 4px, #3a2a00 4px 7.5px);
+}
+.wm-disc b { position: relative; bottom: 6px; font-size: 46px; line-height: 1; font-weight: 900; color: #1b1400; }
+.wm-note { position: absolute; font-size: 34px; line-height: 48px; color: #e8b12a; white-space: nowrap; }
+.wm-note-tri {
+  display: inline-block; width: 0; height: 0; margin-left: 14px; vertical-align: middle;
+  border-left: 15px solid #e8b12a; border-top: 10px solid transparent; border-bottom: 10px solid transparent;
+}
+/* 开始按钮：prefab btn_start 的 485.8×170；录屏里是一圈偏暗的橙色细线 + 很淡的斜纹，
+   箭头周围有一团暖色辉光。字标在框中线偏左 60，箭头偏右 168（都比 prefab 的静态布局更靠外） */
+.wm-start {
+  position: absolute; left: 320.6px; top: 247.1px; width: 485.8px; height: 170px; box-sizing: border-box;
+  border: 3px solid rgb(160, 62, 14); transition: filter .15s;
+  box-shadow: 0 0 5px rgba(255, 110, 20, .22);
+  background:
+    radial-gradient(ellipse 150px 120px at 401px 86px, rgba(255, 130, 20, .16), rgba(255, 130, 20, 0) 70%),
+    repeating-linear-gradient(rgba(255, 255, 255, .075) 0 1.5px, rgba(0, 0, 0, 0) 1.5px 4.5px);
+}
+.wm-start:hover { filter: brightness(1.3); }
+.wm-start-label {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 48px; color: rgb(136, 94, 18); transform: translate(-60px, 3px);
+}
+
+/* ---------------- 地图 ---------------- */
+
+.wm-card {
+  --paper: #e9e7e4; --ink: #1e1e1e;
+  position: absolute; width: 431px; height: 525px; transform-origin: 50% 50%; overflow: visible;
+  transform: rotate(var(--rot, 0deg));
+  animation: wm-fade .25s ease-out both; transition: transform .12s;
+}
+.wm-card:not(.lock):hover, .wm-card.hot { --paper: #f89b08; }
+/* 选中的卡整体放大一点（录屏里选中卡比其余三张宽约 4%） */
+.wm-card.hot { transform: rotate(var(--rot, 0deg)) scale(1.04); }
+.wm-card.lock { --paper: #303030; --ink: #6f6f6f; cursor: default; }
+.wm-card.lock .wm-card-name { color: #8d8d8d; }
+/* 照片窗：prefab img_mask (19,20.1) 393×359；CG 图 527×477 从窗外的 (-67.1,-59.2) 铺进来再裁 */
+.wm-card-photo {
+  position: absolute; left: 19px; top: 20.1px; width: 392.9px; height: 358.8px; overflow: hidden; display: block;
+  background: #121212; box-shadow: inset 0 0 0 999px rgba(0, 0, 0, .1);
+}
+.wm-card-photo > img { position: absolute; left: -67.1px; top: -59.2px; width: 527px; height: 477.1px; object-fit: cover; }
+.wm-card-dim {
+  position: absolute; left: -22.7px; top: 175.2px; width: 438.2px; height: 183.6px;
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .72));
+}
+.wm-card-pct {
+  position: absolute; left: 12.9px; top: 268.8px; width: 110px; height: 66.9px; box-sizing: border-box; padding-bottom: 9px;
+  display: flex; align-items: flex-end; font-size: 56px; line-height: 1; color: #fff; white-space: nowrap;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .5);
+}
+.wm-card-bar { position: absolute; left: 12.9px; top: 330.7px; width: 85.1px; height: 7.1px; background: #fff; }
+.wm-card-bar b { display: block; height: 100%; background: #f29615; }
+.wm-card-name {
+  position: absolute; left: 15.5px; top: 392px; width: 400px; text-align: center; font-size: 40px; line-height: 47px;
+  color: var(--ink); white-space: nowrap;
+}
+.wm-card-desc {
+  position: absolute; left: 20.5px; top: 448px; width: 390px; text-align: center; font-size: 26px; line-height: 37.5px;
+  color: var(--ink); white-space: pre-wrap;
+}
+
+/* 图钉：菱形底 + 外描边 + 内细线 + 图标（prefab board_first_select_icn_*，整体转 45°） */
+.wm-pin {
+  --pin: #464646; --line: #8a8a8a; --icn: #c9c9c9; --thin: #a9a9a9;
+  position: absolute; width: 104px; height: 104px; pointer-events: none; animation: wm-fade .25s ease-out both;
+}
+.wm-pin.hot { --pin: #f89b08; --line: #ffffff; --icn: #ffffff; --thin: #ffffff; }
+.wm-pin-bg {
+  position: absolute; left: 18px; top: 18px; width: 68px; height: 68px; box-sizing: border-box; border-radius: 10px;
+  background: var(--pin); border: 4px solid var(--line); transform: rotate(45deg);
+  box-shadow: 0 3px 9px rgba(0, 0, 0, .6);
+}
+.wm-pin-in { position: absolute; inset: 5px; border-radius: 5px; border: 2px solid var(--thin); }
+.wm-pin.lock { --pin: #262626; --line: #333333; --icn: #8a8a8a; --thin: #6c6c6c; }
+.wm-string { animation: wm-draw .33s linear 1s both; }
+.wm-go-icn {
+  position: absolute; left: 97.9px; top: 36.3px; width: 62px; height: 62px; border-radius: 50%; background: #fff;
+  display: grid; place-items: center;
+}
+.wm-go-icn i { font-style: normal; font-size: 54px; line-height: 1; font-weight: 900; color: #ff7c00; margin-top: -12px; letter-spacing: -.12em; }
+
+/* ---------- 探索 ----------
+   一页 = prefab 的 item_page（1024 宽的竖向布局）：回显 100 → CG 750 → 正文（每行 52）→ 分隔条 120 → 选项 150×n → 末页 300。
+   块间距按录屏实测：回显 / CG 到正文 40，正文到选项约 52，正文到末页约 22。 */
+
+.wm-scroll { position: absolute; left: 0; top: 304px; width: 1080px; height: 1354px; overflow-x: hidden; overflow-y: auto; cursor: pointer; }
+.wm-sheet {
+  position: relative; width: 1024px; min-height: 1354px; margin: 0 auto; padding-bottom: 24px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; animation: wm-fade .25s ease-out both;
+}
+.wm-sheet-old { position: absolute; left: 0; top: 0; width: 1080px; }
+.wm-sheet-old .wm-sheet { animation: none; min-height: 0; opacity: 0; transition: opacity .22s ease-out; pointer-events: none; }
+
+/* 「➜ 已选文案」回显：prefab board_previous_select_option，1000×100，32 号青色字 */
+.wm-echo { position: relative; width: 1000px; height: 100px; color: #00cfee; }
+.wm-echo span { position: absolute; left: 103.75px; top: 0; height: 100px; line-height: 100px; font-size: 32px; white-space: nowrap; }
+
+/* 素描 CG：1000×750 的块，撕边遮罩窗 (0,30) 1000×690；图 1024×750 顶对齐、左右各出 12 */
+.wm-cg { position: relative; width: 1000px; height: 750px; margin-top: 40px; }
+.wm-echo + .wm-cg { margin-top: 0; }
+.wm-cg-clip {
+  position: absolute; left: 0; top: 30px; width: 1000px; height: 690px; overflow: hidden; animation: wm-fade .15s ease-out both;
+  -webkit-mask: url(/whitememory_ui/ele_transition_mask.png) center / 100% 100% no-repeat;
+  mask: url(/whitememory_ui/ele_transition_mask.png) center / 100% 100% no-repeat;
+}
+.wm-cg-clip img { position: absolute; left: -12px; top: 0; width: 1024px; height: 750px; object-fit: cover; }
+
+/* 正文：960 宽、36 号、行高 52、至少 120 高（prefab txt_label_01） */
+.wm-lines { position: relative; width: 960px; min-height: 120px; font-size: 36px; line-height: 52px; color: #fcfcf9; }
+.wm-echo + .wm-lines, .wm-cg + .wm-lines { margin-top: 40px; }
+.wm-line { position: relative; min-height: 52px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+.wm-caret {
+  display: inline-block; width: 22px; height: 5px; margin-left: 8px; vertical-align: baseline; background: #fcfcf9;
+  animation: wm-caret 1s steps(1) infinite;
+}
+
+/* 选项组：分隔条（细线 + 雪花）120 高，之后每个选项 150 高、间隔 10 */
+.wm-select { position: relative; width: 1024px; margin-top: 52px; }
+.wm-deco { position: relative; width: 1000px; height: 120px; margin: 0 auto; }
+.wm-deco-shadow { position: absolute; left: 407.45px; top: 32.75px; width: 185.1px; height: 54.5px; background: #1b1b1b; }
+.wm-deco-line {
+  position: absolute; left: 0; top: 49px; width: 1000px; height: 2px; background: #939393;
+  transform-origin: 50% 50%; animation: wm-expand .14s ease-out both;
+}
+.wm-opt {
+  position: relative; display: block; width: 1000px; height: 150px; margin: 10px auto 0; transition: transform .1s;
+  animation: wm-fade .1s ease-out both; animation-delay: calc(.28s + var(--i, 0) * .14s);
+}
+.wm-opt:hover, .wm-opt.pick { transform: scale(1.012); }
+.wm-opt.lock:hover, .wm-opt.hid:hover { transform: none; }
+.wm-opt.lock { cursor: default; }
+/* 选项文字：32 号（录屏里字面约 34），没条件行时垂直居中；带条件行时主文案中心在 +57、条件在 +103 */
+.wm-opt-main {
+  position: absolute; left: 0; top: 0; width: 1000px; height: 150px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.wm-opt-main { justify-content: flex-start; padding-top: 68px; box-sizing: border-box; }
+.wm-opt-main.cond { padding-top: 37px; }
+.wm-opt-text { position: relative; max-width: 900px; font-size: 32px; line-height: 40px; color: #f2f2f0; white-space: pre-wrap; word-break: break-word; }
+.wm-opt.lock .wm-opt-text { color: #6a6a6a; }
+.wm-opt.hid .wm-opt-text { color: #d6d6d6; }
+.wm-opt-cond { font-size: 28px; line-height: 35px; margin-top: 8px; }
+.wm-opt-cond.bad { color: #e01a0c; }
+.wm-opt-cond.ok { color: #00f506; }
+
+/* 末页：细线（两端小方块）+ 「- E N D -」+ 绿色提示 */
+.wm-end { position: relative; width: 1000px; height: 300px; margin-top: 22px; animation: wm-fade .13s ease-out .1s both; }
+.wm-end-line {
+  position: absolute; left: 0; top: 57px; width: 1000px; height: 2px; background: #c6c6c6;
+  transform-origin: 50% 50%; animation: wm-expand .5s ease-out .1s both;
+}
+.wm-end-line::before, .wm-end-line::after {
+  content: ""; position: absolute; top: -5px; width: 10px; height: 10px; box-sizing: border-box;
+  border: 2px solid #c6c6c6; background: #3a3a3a;
+}
+.wm-end-line::before { left: -5px; }
+.wm-end-line::after { right: -5px; }
+.wm-end-mark {
+  position: absolute; left: 0; top: 134px; width: 1000px; text-align: center; font-size: 32px; line-height: 56px;
+  letter-spacing: .62em; text-indent: .62em; color: #fcfcf9;
+}
+.wm-end-go { position: absolute; left: 0; top: 182px; width: 1000px; text-align: center; font-size: 32px; line-height: 52px; color: #00ff51; }
+
+/* 道具提示条：prefab adventure_inventory_toast_popup (89.8,912) 898×100 */
+.wm-toast {
+  position: absolute; left: 89.8px; top: 912px; width: 898.2px; height: 99.8px; box-sizing: border-box; pointer-events: none;
+  background: rgba(22, 22, 22, .96); box-shadow: 0 0 34px rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; gap: 18px;
+  color: #00ff07; font-size: 32px; animation: wm-toast 2.2s ease-out both;
+}
+.wm-toast.dim { color: #d6d6d6; }
+.wm-toast img { width: 64px; height: 64px; object-fit: contain; }
+
+/* ---------- 结算 ---------- */
+
+.wm-reward { cursor: pointer; }
+.wm-spot {
+  position: absolute; left: -500px; top: 0; width: 2080px; height: 700px; pointer-events: none; animation: wm-fade .5s ease-out both;
+  background: radial-gradient(ellipse 34% 100% at 50% 0%, rgba(168, 168, 164, .62), rgba(168, 168, 164, 0) 72%);
+}
+.wm-reward-ghost {
+  position: absolute; left: 260px; top: 110px; width: 560px; height: 420px; object-fit: cover; object-position: 50% 0; opacity: .17; filter: grayscale(1);
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 42%, #000 18%, transparent 70%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 42%, #000 18%, transparent 70%);
+}
+.wm-rwd { position: absolute; left: 116px; width: 848px; animation: wm-fade .25s ease-out both; }
+.wm-rwd-head { left: 0; top: 0; width: 1080px; animation-delay: .15s; }
+.wm-rwd-system { top: 363px; animation-delay: .3s; }
+.wm-rwd-reward { top: 752px; animation-delay: .5s; }
+.wm-rwd-hint { top: 1183px; animation-delay: .7s; }
+.wm-badge {
+  position: absolute; left: 97px; top: 132.9px; width: 80px; height: 80px; border-radius: 16px; background: #353535;
+  transform: rotate(45deg); box-shadow: 0 0 0 2px #2b2b2b, 0 6px 14px rgba(0, 0, 0, .5);
+}
+.wm-badge b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 50px; font-weight: 500; }
+.wm-rwd-bar {
+  position: relative; width: 403px; height: 73px; margin: 0 auto; background-color: #0b0b0b;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .07) 0 1.4px, transparent 2px); background-size: 8px 8px;
+}
+.wm-rwd-box {
+  position: relative; width: 848px; height: 165px; margin-top: 33px; box-sizing: border-box; background: #111; border: 1px solid #1e1e1e;
+  box-shadow: inset 0 0 46px rgba(0, 0, 0, .92); display: flex; align-items: center; justify-content: center;
+}
+.wm-rwd-hint .wm-rwd-box { margin-top: 23px; }
+.wm-film { position: relative; width: 104px; height: 104px; }
+.wm-n {
+  position: absolute; right: -10px; top: -14px; width: 40px; height: 40px; border-radius: 8px; background: #fc4e07;
+  font-style: normal; font-size: 28px; font-weight: 900; line-height: 40px; text-align: center;
+}
+.wm-rwd-item { display: flex; align-items: center; gap: 28px; }
+.wm-rwd-item img { width: 110px; height: 110px; object-fit: contain; }
+.wm-rwd-item b { font-size: 36px; color: #fcfcf9; }
+.wm-empty { font-size: 40px; font-weight: 400; line-height: 1.2; letter-spacing: .14em; color: #343434; }
+.wm-rwd-hint p { margin: 0; padding: 0 90px; font-size: 30px; line-height: 48px; color: #1fd000; text-align: center; }
+.wm-rwd-foot {
+  position: absolute; left: 0; top: 1678px; width: 1080px; text-align: center; font-size: 36px; line-height: 52px; color: #b9b9b6;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .8); animation: wm-fade .25s ease-out .9s both;
+}
+
+/* ---------- 回忆 ---------- */
+
+.wm-count {
+  position: absolute; left: 873.2px; top: 122.8px; width: 150px; height: 94.6px; display: grid; place-items: center;
+  background: #0d0d0d; box-shadow: inset 0 0 18px rgba(0, 0, 0, .95), 0 0 0 2px #2a2a2a;
+}
+.wm-count span { font-size: 56px; line-height: 1; color: #00ff51; }
+.wm-recall-list { position: absolute; left: 0; top: 260px; width: 1080px; height: 1470px; overflow-y: auto; padding-bottom: 60px; box-sizing: border-box; }
+.wm-recall-row { position: absolute; left: 75px; width: 930px; height: 150px; display: block; animation: wm-fade .2s ease-out both; }
+.wm-recall-row::before {
+  content: ""; position: absolute; left: -19px; top: -16px; width: 968px; height: 183px; background: #e9e7e4;
+  -webkit-mask: url(/whitememory_ui/ele_whitememory_bg_frame.png) center / 100% 100% no-repeat;
+  mask: url(/whitememory_ui/ele_whitememory_bg_frame.png) center / 100% 100% no-repeat;
+}
+.wm-recall-row.lock::before { background: #2a2a2a; }
+.wm-recall-row.lock { cursor: default; }
+.wm-recall-no {
+  position: absolute; left: 31px; top: 15px; width: 60px; height: 60px; border-radius: 13px; background: #484848;
+  transform: rotate(45deg); box-shadow: 0 4px 8px rgba(0, 0, 0, .5);
+}
+.wm-recall-no b { position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(-45deg); font-size: 34px; font-weight: 400; line-height: 1; }
+.wm-recall-row.lock .wm-recall-no { background: #303030; }
+.wm-recall-row.lock .wm-recall-no b { color: #4f4f4f; }
+.wm-recall-thumb { position: absolute; left: 85px; top: 4.4px; width: 447.7px; height: 141.5px; overflow: hidden; background: #0f0f0f; }
+.wm-recall-thumb img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.wm-recall-kind { position: absolute; left: 475px; top: 27.2px; width: 262px; height: 52px; }
+.wm-recall-kind img { filter: brightness(.16); }
+.wm-recall-title {
+  position: absolute; left: 482.6px; top: 74px; width: 400px; font-size: 36px; line-height: 44px; color: #2a2a2a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wm-recall-title.lock { color: #5a5a5a; }
+.wm-recall-detail { position: absolute; left: 74px; top: 218px; width: 899px; height: 1165px; overflow-y: auto; background: #151414; }
+.wm-recall-cg { display: block; width: 899px; height: 520px; object-fit: cover; object-position: 50% 0; }
+.wm-recall-head { position: relative; height: 150px; margin-top: 26px; }
+.wm-recall-head-label { position: absolute; left: 60px; top: 12px; width: 262px; height: 52px; }
+.wm-recall-head-title { position: absolute; left: 60px; top: 74px; font-size: 40px; line-height: 52px; }
+.wm-recall-text { padding: 0 60px 60px; font-size: 34px; line-height: 54px; }
+.wm-recall-text p, .wm-item-desc p { margin: 0; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+.wm-recall-text p.gap, .wm-item-desc p.gap { height: 20px; }
+
+/* ---------- 随身物品 / 道具详情 / 确认框 ---------- */
+
+.wm-inv-list {
+  position: absolute; left: 74px; top: 218px; width: 899px; height: 1135px; overflow-y: auto; padding: 8px 0 24px;
+  box-sizing: border-box; background: #151414; font-size: 0; white-space: nowrap;
+}
+.wm-inv-cell { position: relative; display: inline-block; vertical-align: top; width: 256px; margin: 18px 21.8px 0; }
+.wm-inv-slot { position: relative; display: block; width: 239px; height: 239px; margin: 0 auto; }
+.wm-inv-slot img { position: absolute; left: 20px; top: 16px; width: 200px; height: 200px; object-fit: contain; }
+.wm-inv-name { display: block; margin-top: 4px; text-align: center; font-size: 26px; line-height: 34px; color: #fcfcf9; white-space: nowrap; }
+.wm-inv-cell:hover .wm-inv-name { color: #f89b08; }
+/* 道具详情：深色说明区 (90.4,597) 899×798；道具框 364×364 居中在 (358,512)；名字压在框底，白字黑边 */
+.wm-item-list {
+  position: absolute; left: 90.4px; top: 597px; width: 899.2px; height: 798px; background: #151414;
+}
+.wm-item-slot { position: absolute; left: 267.6px; top: -85px; width: 364px; height: 364px; }
+.wm-item-slot img { position: absolute; left: 22px; top: 18px; width: 320px; height: 320px; object-fit: contain; }
+.wm-item-name {
+  position: absolute; left: 0; top: 304px; width: 364px; text-align: center; font-size: 30px; line-height: 40px;
+  color: #fff; text-shadow: 0 0 4px #000, 0 2px 3px #000;
+}
+.wm-item-desc {
+  position: absolute; left: 31.1px; top: 314.9px; width: 850px; height: 460px; overflow-y: auto; box-sizing: border-box;
+  font-size: 32px; line-height: 50px; color: #d2d2d2;
+}
+.wm-dialog {
+  position: absolute; left: 110px; top: 730px; width: 860px; height: 464px; text-align: center; animation: wm-pop .18s ease-out both;
+  background: #161616; box-shadow: 0 0 0 2px #3a3a3a, 0 30px 60px rgba(0, 0, 0, .6);
+}
+.wm-dialog h3 { margin: 0; padding-top: 64px; font-size: 50px; line-height: 64px; }
+.wm-dialog p { margin: 26px 60px 0; font-size: 32px; line-height: 46px; color: #d1d1d1; white-space: pre-wrap; }
+.wm-dialog-btns { position: absolute; left: 70px; top: 320px; width: 720px; height: 96px; }
+.wm-solid-btn {
+  position: absolute; left: 110px; top: 1394px; width: 860px; height: 120px; background: #fd7c00; color: #fff;
+  font-size: 42px; line-height: 120px; text-align: center; transition: filter .15s;
+}
+.wm-solid-btn:hover { filter: brightness(1.12); }
+.wm-quick-art {
+  position: absolute; left: 80px; top: 473px; width: 920px; height: 520px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent);
+}
+.wm-quick-art img { position: absolute; left: -122px; top: -79px; width: 1164px; height: 729px; object-fit: cover; }
+.wm-quick-title { position: absolute; left: 106px; top: 950px; height: 100px; display: flex; align-items: center; font-size: 50px; color: #f0f0f0; }
+.wm-quick-title span { margin-left: 16px; }
+.wm-quick-desc { position: absolute; left: 106px; top: 1058px; width: 868px; margin: 0; font-size: 32px; line-height: 46px; color: #d1d1d1; white-space: pre-wrap; }
+.wm-quick-dots {
+  position: absolute; left: 90px; top: 1194px; width: 900px; height: 3px;
+  background: repeating-linear-gradient(90deg, #959595 0 14px, transparent 14px 22px);
+}
+.wm-quick-note { position: absolute; left: 116px; top: 1228px; width: 850px; margin: 0; font-size: 28px; line-height: 44px; color: #8a8a8a; white-space: pre-wrap; }
+
+/* ---------- 弹窗遮罩 / 站点级工具条（舞台外，按屏幕像素） ---------- */
+
+.wm-scrim { position: absolute; inset: 0; z-index: 10; border: 0; background: rgba(0, 0, 0, .72); cursor: default; animation: wm-fade .2s ease-out both; }
+/* 弹窗的舞台要压在遮罩之上（否则弹窗被压暗、点击还会落到遮罩上把弹窗关掉） */
+.wm-pop-stage { z-index: 20; }
+.wm-tools { position: absolute; z-index: 30; display: flex; gap: 6px; }
+.wm-tool {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; border: 1px solid #3a3a3a; border-radius: 4px;
+  background: rgba(12, 12, 12, .8); color: #cfcfcf; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer;
+  font-family: inherit; transition: .15s;
+}
+.wm-tool:hover { border-color: #f89b08; color: #fff; }
+
+.wm-veil { position: absolute; inset: 0; z-index: 15; background: #000; pointer-events: none; opacity: 0; transition: opacity .28s ease; }
+.wm-flash {
+  position: absolute; left: 90px; top: 900px; width: 900px; min-height: 100px; box-sizing: border-box; padding: 0 40px;
+  display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none;
+  background: rgba(0, 0, 0, .88); font-size: 34px; line-height: 48px; color: #fcfcf9; animation: wm-toast 2.2s ease-out both;
+}
+.wm-fatal { padding: 80px 20px; text-align: center; color: #ccc; }
+
+/* ---------- 动画 ---------- */
+
+@keyframes wm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wm-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes wm-caret { 0%, 45% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes wm-draw { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes wm-expand { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes wm-toast {
+  0% { opacity: 0; transform: translateY(12px); }
+  8%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes wm-glitch {
+  0% { opacity: 0; transform: translateY(-220px); }
+  12% { opacity: .7; }
+  100% { opacity: 0; transform: translateY(440px); }
+}
+
+@media (max-width: 620px) {
+  .wm-root { height: calc(100dvh - 56px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wm-root *, .wm-root *::before, .wm-root *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; }
+}

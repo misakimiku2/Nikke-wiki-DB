@@ -12,10 +12,12 @@ import { useUI } from '../ui'
  */
 const COLLAPSE_AT = 6
 
-export default function StoryBranches({ branches, extra }: {
+export default function StoryBranches({ branches, extra, extraCount }: {
   branches: StoryBranch[]
   /** 追加在分支卡前面的额外卡片（如小游戏入口）；不计入折叠阈值 */
   extra?: ReactNode
+  /** extra 里实际有几张卡（一个活动可能挂多款小游戏）；缺省按 1 张算 */
+  extraCount?: number
 }) {
   const { lang } = useLang()
   const t = useUI()
@@ -29,7 +31,7 @@ export default function StoryBranches({ branches, extra }: {
     <section className="story-branches" aria-label={t('story_branches')}>
       <div className="sb-head">
         <h2>{t('story_branches')}</h2>
-        <span className="sb-count">{nf(branches.length + (extra ? 1 : 0))}</span>
+        <span className="sb-count">{nf(branches.length + (extra ? extraCount ?? 1 : 0))}</span>
         {collapsible && (
           <button
             type="button"

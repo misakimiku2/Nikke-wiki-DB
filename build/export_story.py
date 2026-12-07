@@ -275,6 +275,18 @@ def main():
         " segment_count, line_count, source FROM story_units ORDER BY sort_order"
     ).fetchall()
 
+    # 语音索引（build/export_story_voices.py 产出）：只给真正有语音的行写 key，
+    # 避免把 40 多万条台词的音轨 key 全塞进分片。前端按段内行号取 vk[i]。
+    voice_keys: set[str] = set()
+    voice_path = os.path.join(ROOT, "public", "data", "story_voices.json")
+    if os.path.exists(voice_path):
+        try:
+            with open(voice_path, encoding="utf-8") as f:
+                for ev in json.load(f).get("items", {}).values():
+                    voice_keys.update((ev.get("lines") or {}).keys())
+        except Exception:
+            voice_keys = set()
+
     total_bytes = 0
     total_lines = 0
     total_events = 0
@@ -330,6 +342,11 @@ def main():
                       for _lid, _lk, sp, spid, txt, en, ko, ja in ls],
                 "e": events,
             }
+            # 行号 → 语音 key（只收录有音频的行；key 见 story_voices.json）
+            vk = {str(i): lk for i, (_lid, lk, *_rest) in enumerate(ls)
+                  if lk and lk in voice_keys}
+            if vk:
+                seg["vk"] = vk
             # 段落标题的其他语言：[en, ko, ja]，缺语言为空串
             ts = seg_ts4(cat, group_key)
             if ts:

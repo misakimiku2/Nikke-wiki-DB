@@ -1,15 +1,18 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  accentFor, charPortraitSmall, hasFadingAffection, loadCharImages, loadCharMi, loadCharacters, loadStoryCast,
-  isStoryUnitVisible, loadStoryFlow, loadStoryIndex, loadStorySms, loadStoryUnit, mainBase, nf,
-  type CharImages, type Character, type CounselFlow, type StoryCgRef, type StoryDetail, type StorySmsData, type StorySmsGroup, type StorySegment, type StoryUnit,
+  accentFor, charPortraitSmall, loadCharImages, loadCharMi, loadCharacters, loadStoryCast,
+  isStoryUnitVisible, loadStoryFlow, loadStoryIndex, loadStorySms, loadStoryUnit, loadStoryVoices, mainBase, nf,
+  voiceEventFor,
+  type CharImages, type Character, type CounselFlow, type StoryCgRef, type StoryDetail, type StorySmsData, type StorySmsGroup, type StorySegment, type StoryUnit, type StoryVoiceEvent, type StoryVoiceSpan,
 } from '../data'
 import SpinePlayer from '../components/SpinePlayer'
+import PlayPauseIcon from '../components/PlayPauseIcon'
 import StorySmsInline from '../components/StorySmsInline'
 import EventHero, { eventHeroSlug } from '../components/EventHero'
 import StoryBranches from '../components/StoryBranches'
 import GameBranchCard from '../components/GameBranchCard'
+import { miniGamesFor } from '../games'
 import { usePageTitle } from '../usePageTitle'
 import { commanderName, pickLang, useLang, type ContentLang } from '../lang'
 import { fmt, useUI, type UIKey } from '../ui'
@@ -32,15 +35,50 @@ type Frame = {
 /** 纯色板命令帧的名字（black/none 转场）：没有对应 CG 页面，点击层不得以它们为目标 */
 const CG_CMD_NAMES = new Set(['black', 'none'])
 
+/** 剧情语音共用一个 AudioContext 和最近几张章节雪碧图，避免为每句台词建新上下文。 */
+const STORY_AUDIO: { ctx: AudioContext | null; cache: Map<string, AudioBuffer> } = {
+  ctx: null, cache: new Map(),
+}
+
+function storyAudioCtx(): AudioContext {
+  if (!STORY_AUDIO.ctx) {
+    const Ctor = window.AudioContext
+      || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctor) throw new Error('当前浏览器不支持 Web Audio')
+    STORY_AUDIO.ctx = new Ctor()
+  }
+  return STORY_AUDIO.ctx
+}
+
+function cacheStoryBuffer(url: string, buf: AudioBuffer) {
+  STORY_AUDIO.cache.set(url, buf)
+  while (STORY_AUDIO.cache.size > 3) {
+    const first = STORY_AUDIO.cache.keys().next().value
+    if (first === undefined) break
+    STORY_AUDIO.cache.delete(first)
+  }
+}
+
+/** 没有角色档案的 NPC / 指挥官使用的默认头像。 */
+function DefaultAvatar() {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="14.5" r="7.5" fill="currentColor" />
+      <path d="M5 37c.8-8.5 6.4-13 15-13s14.2 4.5 15 13z" fill="currentColor" />
+    </svg>
+  )
+}
+
 /** 正文渲染序列：普通台词行，或一组选项（数字为段内 0-based 行下标） */
 type SeqItem = { t: 'line'; i: number } | { t: 'choice'; lines: number[] }
 
 type Block = {
   t: string
   g: string
-  lines: { sp: string; spid: string; txt: string; no: number }[]
+  lines: { sp: string; spid: string; txt: string; no: number; cid?: number }[]
   runs: Map<number, number>
   seq: SeqItem[]
+  vk?: Record<string, string>
 }
 
 /** 这些分类按「章节列表 → 单章正文」阅读。主线各章含多节，也走章节列表。 */
@@ -454,6 +492,7 @@ export default function StoryReader() {
   const [cast, setCast] = useState<Character[]>([])
   const [imgs, setImgs] = useState<CharImages>({})
   const [mi, setMi] = useState<Set<string>>(new Set())
+  const [voices, setVoices] = useState<Record<string, StoryVoiceEvent>>({})
   // 登场角色默认只露 3 排，多的折叠（MIRACLE SNOW 这类大群体活动一次全铺太长）
   const [castExpanded, setCastExpanded] = useState(false)
   const [castClamp, setCastClamp] = useState<{ h: number; rows: number } | null>(null)
@@ -534,6 +573,7 @@ export default function StoryReader() {
   useEffect(() => {
     loadCharImages().then(setImgs).catch(() => {})
     loadCharMi().then(setMi).catch(() => {})
+    loadStoryVoices().then(setVoices).catch(() => {})
   }, [])
   useEffect(() => {
     if (!detail || chars.length === 0) return
@@ -607,6 +647,8 @@ export default function StoryReader() {
     return m
   }, [chars])
 
+  const charsById = useMemo(() => new Map(chars.map((c) => [c.id, c])), [chars])
+
   // 部分 NPC 的剧情 speaker id 对不上角色档案的 speaker_id，但中文名能对上；
   // 英文/韩文模式按名字再兜底一次。
   const nameMap = useMemo(() => {
@@ -632,7 +674,7 @@ export default function StoryReader() {
           : isCommander
             ? commanderName(lang)
             : pickLang(lang, sp, c?.names.en, c?.names.ko, c?.names.ja)
-        return { sp: spDisp, spid, txt: pickLang(lang, zh, en, ko, ja), no: n++ }
+        return { sp: spDisp, spid, txt: pickLang(lang, zh, en, ko, ja), no: n++, cid: c?.id }
       })
       const runs = new Map<number, number>()   // 行下标 -> run 序号
       for (const [at, refs] of seg.e || []) {
@@ -670,7 +712,7 @@ export default function StoryReader() {
           cur = step(cur)
         }
       }
-      return { t: seg.t, g: seg.g, lines, runs, seq }
+      return { t: seg.t, g: seg.g, lines, runs, seq, vk: seg.vk }
     })
     return { blocks, frames }
   }, [detail, flowMap, picks, lang, speakerMap, nameMap, jumpLine])
@@ -699,6 +741,98 @@ export default function StoryReader() {
     if (params.get('line')) return
     window.scrollTo({ top: 0 })
   }, [chapterParam])
+
+  const voiceEvent = useMemo(
+    () => (detail ? voiceEventFor(voices, detail.bucket) : null),
+    [voices, detail],
+  )
+
+  // 角色头像：优先竖版立绘裁成头肩像；没有立绘的 NPC / 指挥官走默认头像
+  const avatarMap = useMemo(() => {
+    const m: Record<number, string | null> = {}
+    for (const c of chars) {
+      const base = mainBase(imgs, c.id)
+      m[c.id] = base ? charPortraitSmall(base, mi) : null
+    }
+    return m
+  }, [chars, imgs, mi])
+
+  const [playingVoice, setPlayingVoice] = useState<string | null>(null)
+  const voiceNodeRef = useRef<AudioBufferSourceNode | null>(null)
+  const voiceTokenRef = useRef(0)
+
+  const stopVoice = () => {
+    voiceTokenRef.current += 1
+    const src = voiceNodeRef.current
+    voiceNodeRef.current = null
+    if (src) {
+      src.onended = null
+      try { src.stop() } catch { /* already stopped */ }
+      try { src.disconnect() } catch { /* already disconnected */ }
+    }
+    setPlayingVoice(null)
+  }
+
+  const loadVoiceBuffer = async (url: string): Promise<AudioBuffer> => {
+    const hit = STORY_AUDIO.cache.get(url)
+    if (hit) return hit
+    const r = await fetch(url, { cache: 'force-cache' })
+    if (!r.ok) throw new Error(`voice ${r.status}`)
+    const buf = await storyAudioCtx().decodeAudioData(await r.arrayBuffer())
+    cacheStoryBuffer(url, buf)
+    return buf
+  }
+
+  const toggleVoice = async (key: string, url: string, s: number, e: number) => {
+    if (playingVoice === key) { stopVoice(); return }
+    stopVoice()
+    const token = voiceTokenRef.current
+    // 必须在用户点击的同一轮里创建/恢复 AudioContext，await 之后再 resume 可能被自动播放策略拦截
+    const ctx = storyAudioCtx()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    try {
+      const buf = await loadVoiceBuffer(url)
+      if (token !== voiceTokenRef.current) return
+      const src = ctx.createBufferSource()
+      src.buffer = buf
+      src.connect(ctx.destination)
+      src.onended = () => {
+        if (voiceNodeRef.current !== src) return
+        voiceNodeRef.current = null
+        setPlayingVoice(null)
+      }
+      voiceNodeRef.current = src
+      setPlayingVoice(key)
+      src.start(0, Math.max(0, s), Math.max(0.001, e - s))
+    } catch {
+      setPlayingVoice(null)
+    }
+  }
+
+  const voiceFor = (seg: { g: string; vk?: Record<string, string> }, li: number) => {
+    const key = seg.vk?.[String(li)]
+    if (!key || !voiceEvent) return null
+    const spans = voiceEvent.lines[key]
+    if (!spans) return null
+    const prefer = lang === 'ko' ? 'ko' : lang === 'en' ? 'en' : 'ja'
+    const vl = spans[prefer] ? prefer : Object.keys(spans).find((l) => spans[l])
+    if (!vl) return null
+    const grp = voiceEvent.groups[seg.g]?.[vl]
+    const span: StoryVoiceSpan | undefined = spans[vl]
+    if (!grp?.f || !span) return null
+    return { key, url: grp.f, s: span.s, e: span.e }
+  }
+
+  useEffect(() => () => {
+    voiceTokenRef.current += 1
+    const src = voiceNodeRef.current
+    voiceNodeRef.current = null
+    if (src) {
+      src.onended = null
+      try { src.stop() } catch { /* already stopped */ }
+      try { src.disconnect() } catch { /* already disconnected */ }
+    }
+  }, [])
 
   if (!detail) return <div className="loading">LOADING…</div>
 
@@ -798,7 +932,7 @@ export default function StoryReader() {
           )}
           <StoryBranches
             branches={currentUnit?.branches ?? []}
-            extra={hasFadingAffection(detail) ? <GameBranchCard /> : undefined}
+            extra={miniGamesFor(detail.bucket).length ? <GameBranchCard bucket={detail.bucket} /> : undefined}
           />
           {cast.length > 0 && (
             <section className="story-cast">
@@ -996,9 +1130,12 @@ export default function StoryReader() {
               }
               const li = item.i
               const ln = seg.lines[li]
-              const ch = speakerMap[ln.spid]
+              const ch = ln.cid != null ? charsById.get(ln.cid) : undefined
               const isNarr = !ln.sp
               const run = seg.runs.get(li)
+              const avatar = ch ? avatarMap[ch.id] : null
+              const v = voiceFor(seg, li)
+              const speaking = !!v && playingVoice === v.key
               return (
                 <Fragment key={ln.no}>
                   {inlineSms[seg.g]?.[li]?.map((g) => (
@@ -1007,14 +1144,39 @@ export default function StoryReader() {
                   <div
                     id={`L${ln.no}`}
                     data-run={run}
-                    className={`line ${isNarr ? 'narr' : ''}`}
+                    className={`line ${isNarr ? 'narr' : 'chat'}`}
                   >
-                    {ln.sp && (
-                      <span className="spk" style={{ color: ch ? accentFor(ch.id) : undefined }}>
-                        {ln.sp}
-                      </span>
+                    {ln.sp ? (
+                      <div className="chat-row">
+                        <span className={`line-avatar${avatar ? '' : ' default'}`}>
+                          {avatar
+                            ? <img src={avatar} alt="" loading="lazy" />
+                            : <DefaultAvatar />}
+                        </span>
+                        <div className="chat-body">
+                          <div className={`chat-meta${v ? ' has-voice' : ''}`}>
+                            <span className="spk" style={{ color: ch ? accentFor(ch.id) : undefined }}>
+                              {ln.sp}
+                            </span>
+                            {v && (
+                              <button
+                                type="button"
+                                className={`line-voice${speaking ? ' on' : ''}`}
+                                onClick={() => toggleVoice(v.key, v.url, v.s, v.e)}
+                                aria-pressed={speaking}
+                                aria-label={speaking ? t('reader_voice_pause') : t('reader_voice')}
+                                title={speaking ? t('reader_voice_pause') : t('reader_voice')}
+                              >
+                                <PlayPauseIcon playing={speaking} size="12" />
+                              </button>
+                            )}
+                          </div>
+                          <p>{ln.txt}</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <p>{ln.txt}</p>
                     )}
-                    <p>{ln.txt}</p>
                   </div>
                 </Fragment>
               )
