@@ -64,11 +64,33 @@ function storyAudioCtx(): AudioContext {
 
 function cacheStoryBuffer(url: string, buf: AudioBuffer) {
   STORY_AUDIO.cache.set(url, buf)
-  while (STORY_AUDIO.cache.size > 3) {
+  while (STORY_AUDIO.cache.size > 8) {
     const first = STORY_AUDIO.cache.keys().next().value
     if (first === undefined) break
     STORY_AUDIO.cache.delete(first)
   }
+}
+
+/**
+ * 语音包缓存：Cloudflare Pages 不认 Range（整包 200 返回），所以按包整取一次、
+ * 之后所有段落都从内存里切字节。只留最近 2 个包，避免占太多内存。
+ */
+const STORY_PACKS = new Map<string, Promise<ArrayBuffer>>()
+function loadStoryPack(url: string): Promise<ArrayBuffer> {
+  const hit = STORY_PACKS.get(url)
+  if (hit) return hit
+  const p = fetch(url, { cache: 'force-cache' }).then((r) => {
+    if (!r.ok) throw new Error(`voice ${r.status}`)
+    return r.arrayBuffer()
+  })
+  p.catch(() => STORY_PACKS.delete(url))
+  STORY_PACKS.set(url, p)
+  while (STORY_PACKS.size > 2) {
+    const first = STORY_PACKS.keys().next().value
+    if (first === undefined) break
+    STORY_PACKS.delete(first)
+  }
+  return p
 }
 
 /** 没有角色档案的 NPC / 指挥官使用的默认头像。 */
@@ -803,7 +825,7 @@ export default function StoryReader() {
     return { key, url: grp.f, o: grp.o, l: grp.l, s: span.s, e: span.e }
   }
 
-  /** 语音按「包 + 字节区间」取：索引里 o/l 指向包内该段的 ogg，Range 只拉这一段。 */
+  /** 语音按「包 + 字节区间」取：索引里 o/l 指向包内该段的 ogg，整包缓存后切片解码。 */
   const loadVoiceBuffer = async (
     v: { url: string; o?: number; l?: number },
   ): Promise<AudioBuffer> => {
@@ -812,14 +834,9 @@ export default function StoryReader() {
     if (hit) return hit
     let body: ArrayBuffer
     if (v.o != null && v.l != null) {
-      const r = await fetch(v.url, {
-        headers: { Range: `bytes=${v.o}-${v.o + v.l - 1}` },
-        cache: 'force-cache',
-      })
-      if (!r.ok) throw new Error(`voice ${r.status}`)
-      const all = await r.arrayBuffer()
-      // 206 = 服务端按区间返回；不支持 Range 的静态服务器退化为整包下载后截取
-      body = r.status === 206 ? all : all.slice(v.o, v.o + v.l)
+      const all = await loadStoryPack(v.url)
+      // slice 复制一段独立缓冲：避免 decodeAudioData 分离包本体，后续段落还要用
+      body = all.slice(v.o, v.o + v.l)
     } else {
       const r = await fetch(v.url, { cache: 'force-cache' })
       if (!r.ok) throw new Error(`voice ${r.status}`)

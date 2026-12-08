@@ -6,7 +6,8 @@ export_all_story_voices.py 每个段落每种语言产出一个小 ogg（约 3~5
 全站 1775 段 × 3 种语言 ≈ 5300 个文件，而 Pages 单次部署上限 20000 个文件
 （全站素材本来就占 1.9 万）。这里把同一单元、同一语言的若干段落按顺序
 拼进一个不超过 20 MiB 的包（字节级直拼，不重新编码），索引里记录每段在
-包内的字节偏移和长度；前端用 HTTP Range 只取需要的那一段再解码。
+包内的字节偏移和长度；前端把包整取一次缓存进内存，再按偏移切片解码。
+（Cloudflare Pages 不处理 Range 请求，所以不做按段拉取。）
 
   python build/pack_story_voices.py            # 生成包并改写索引
   python build/pack_story_voices.py --keep-src # 保留逐段 ogg（默认打包后删除）
