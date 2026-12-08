@@ -2,8 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   accentFor, charPortraitSmall, loadCharImages, loadCharMi, loadCharacters, loadStoryCast,
-  isStoryUnitVisible, loadStoryFlow, loadStoryIndex, loadStorySms, loadStoryUnit, loadStoryVoices, mainBase, nf,
-  voiceEventFor,
+  isStoryUnitVisible, loadStoryFlow, loadStoryIndex, loadStorySms, loadStoryUnit, loadStoryVoice, mainBase, nf,
   type CharImages, type Character, type CounselFlow, type StoryCgRef, type StoryDetail, type StorySmsData, type StorySmsGroup, type StorySegment, type StoryUnit, type StoryVoiceEvent, type StoryVoiceSpan,
 } from '../data'
 import SpinePlayer from '../components/SpinePlayer'
@@ -12,6 +11,7 @@ import StorySmsInline from '../components/StorySmsInline'
 import EventHero, { eventHeroSlug } from '../components/EventHero'
 import StoryBranches from '../components/StoryBranches'
 import GameBranchCard from '../components/GameBranchCard'
+import commanderAvatar from '../assets/commander.webp'
 import { miniGamesFor } from '../games'
 import { usePageTitle } from '../usePageTitle'
 import { commanderName, pickLang, useLang, type ContentLang } from '../lang'
@@ -34,6 +34,18 @@ type Frame = {
 
 /** 纯色板命令帧的名字（black/none 转场）：没有对应 CG 页面，点击层不得以它们为目标 */
 const CG_CMD_NAMES = new Set(['black', 'none'])
+const COMMANDER_AVATAR = commanderAvatar
+const COMMANDER_SPIDS = new Set(['Self', 'Choice', 'commander', 'commander_op_r'])
+
+/** 阅读进度按「剧情 + 章节」存 sessionStorage，供从角色页返回时恢复。 */
+function storyScrollKey(detail: StoryDetail, chapterParam: string | null): string {
+  const multi = CHAPTER_CATS.has(detail.cat) && detail.segments.length > 1
+  if (!multi || chapterParam === null) return `story-scroll:${detail.id}:all`
+  const n = Number(chapterParam)
+  return Number.isInteger(n) && n >= 0 && n < detail.segments.length
+    ? `story-scroll:${detail.id}:${n}`
+    : `story-scroll:${detail.id}:all`
+}
 
 /** 剧情语音共用一个 AudioContext 和最近几张章节雪碧图，避免为每句台词建新上下文。 */
 const STORY_AUDIO: { ctx: AudioContext | null; cache: Map<string, AudioBuffer> } = {
@@ -79,6 +91,7 @@ type Block = {
   runs: Map<number, number>
   seq: SeqItem[]
   vk?: Record<string, string>
+  kc?: Record<string, number>
 }
 
 /** 这些分类按「章节列表 → 单章正文」阅读。主线各章含多节，也走章节列表。 */
@@ -492,7 +505,7 @@ export default function StoryReader() {
   const [cast, setCast] = useState<Character[]>([])
   const [imgs, setImgs] = useState<CharImages>({})
   const [mi, setMi] = useState<Set<string>>(new Set())
-  const [voices, setVoices] = useState<Record<string, StoryVoiceEvent>>({})
+  const [voiceEvent, setVoiceEvent] = useState<StoryVoiceEvent | null>(null)
   // 登场角色默认只露 3 排，多的折叠（MIRACLE SNOW 这类大群体活动一次全铺太长）
   const [castExpanded, setCastExpanded] = useState(false)
   const [castClamp, setCastClamp] = useState<{ h: number; rows: number } | null>(null)
@@ -573,7 +586,6 @@ export default function StoryReader() {
   useEffect(() => {
     loadCharImages().then(setImgs).catch(() => {})
     loadCharMi().then(setMi).catch(() => {})
-    loadStoryVoices().then(setVoices).catch(() => {})
   }, [])
   useEffect(() => {
     if (!detail || chars.length === 0) return
@@ -668,7 +680,7 @@ export default function StoryReader() {
       const segStart = n
       const lines = seg.l.map(([sp, spid, zh, en, ko, ja]) => {
         const c = speakerMap[spid] || nameMap[sp]
-        const isCommander = spid === 'Self' || spid === 'Choice' || sp === '指挥官'
+        const isCommander = COMMANDER_SPIDS.has(spid) || sp === '指挥官'
         const spDisp = lang === 'zh'
           ? sp
           : isCommander
@@ -712,7 +724,7 @@ export default function StoryReader() {
           cur = step(cur)
         }
       }
-      return { t: seg.t, g: seg.g, lines, runs, seq, vk: seg.vk }
+      return { t: seg.t, g: seg.g, lines, runs, seq, vk: seg.vk, kc: seg.kc }
     })
     return { blocks, frames }
   }, [detail, flowMap, picks, lang, speakerMap, nameMap, jumpLine])
@@ -742,10 +754,16 @@ export default function StoryReader() {
     window.scrollTo({ top: 0 })
   }, [chapterParam])
 
-  const voiceEvent = useMemo(
-    () => (detail ? voiceEventFor(voices, detail.bucket) : null),
-    [voices, detail],
-  )
+  // 语音索引按单元按需加载：清单很小，正文只拉当前单元那份
+  useEffect(() => {
+    setVoiceEvent(null)
+    if (!detail) return
+    let alive = true
+    loadStoryVoice(detail.bucket).then((ev) => {
+      if (alive) setVoiceEvent(ev)
+    }).catch(() => { /* 无语音时保持 null */ })
+    return () => { alive = false }
+  }, [detail])
 
   // 角色头像：优先竖版立绘裁成头肩像；没有立绘的 NPC / 指挥官走默认头像
   const avatarMap = useMemo(() => {
@@ -758,8 +776,59 @@ export default function StoryReader() {
   }, [chars, imgs, mi])
 
   const [playingVoice, setPlayingVoice] = useState<string | null>(null)
+  const [voiceLang, setVoiceLang] = useState<'ja' | 'en' | 'ko'>(() => {
+    try {
+      const saved = localStorage.getItem('reader-voice-lang')
+      return saved === 'ko' || saved === 'en' ? saved : 'ja'
+    } catch { return 'ja' }
+  })
+  const [autoOn, setAutoOn] = useState(false)
+  const [autoPos, setAutoPos] = useState(0)
+  const [autoNo, setAutoNo] = useState<number | null>(null)
+  const [lineMenu, setLineMenu] = useState<number | null>(null)
   const voiceNodeRef = useRef<AudioBufferSourceNode | null>(null)
   const voiceTokenRef = useRef(0)
+
+  const voiceFor = (seg: { g: string; vk?: Record<string, string> }, li: number) => {
+    const key = seg.vk?.[String(li)]
+    if (!key || !voiceEvent) return null
+    const spans = voiceEvent.lines[key]
+    if (!spans) return null
+    const prefer = voiceLang
+    const vl = spans[prefer] ? prefer : Object.keys(spans).find((l) => spans[l])
+    if (!vl) return null
+    const grp = voiceEvent.groups[seg.g]?.[vl]
+    const span: StoryVoiceSpan | undefined = spans[vl]
+    if (!grp?.f || !span) return null
+    return { key, url: grp.f, o: grp.o, l: grp.l, s: span.s, e: span.e }
+  }
+
+  /** 语音按「包 + 字节区间」取：索引里 o/l 指向包内该段的 ogg，Range 只拉这一段。 */
+  const loadVoiceBuffer = async (
+    v: { url: string; o?: number; l?: number },
+  ): Promise<AudioBuffer> => {
+    const cacheKey = v.o != null ? `${v.url}@${v.o}` : v.url
+    const hit = STORY_AUDIO.cache.get(cacheKey)
+    if (hit) return hit
+    let body: ArrayBuffer
+    if (v.o != null && v.l != null) {
+      const r = await fetch(v.url, {
+        headers: { Range: `bytes=${v.o}-${v.o + v.l - 1}` },
+        cache: 'force-cache',
+      })
+      if (!r.ok) throw new Error(`voice ${r.status}`)
+      const all = await r.arrayBuffer()
+      // 206 = 服务端按区间返回；不支持 Range 的静态服务器退化为整包下载后截取
+      body = r.status === 206 ? all : all.slice(v.o, v.o + v.l)
+    } else {
+      const r = await fetch(v.url, { cache: 'force-cache' })
+      if (!r.ok) throw new Error(`voice ${r.status}`)
+      body = await r.arrayBuffer()
+    }
+    const buf = await storyAudioCtx().decodeAudioData(body)
+    cacheStoryBuffer(cacheKey, buf)
+    return buf
+  }
 
   const stopVoice = () => {
     voiceTokenRef.current += 1
@@ -773,25 +842,18 @@ export default function StoryReader() {
     setPlayingVoice(null)
   }
 
-  const loadVoiceBuffer = async (url: string): Promise<AudioBuffer> => {
-    const hit = STORY_AUDIO.cache.get(url)
-    if (hit) return hit
-    const r = await fetch(url, { cache: 'force-cache' })
-    if (!r.ok) throw new Error(`voice ${r.status}`)
-    const buf = await storyAudioCtx().decodeAudioData(await r.arrayBuffer())
-    cacheStoryBuffer(url, buf)
-    return buf
-  }
-
-  const toggleVoice = async (key: string, url: string, s: number, e: number) => {
-    if (playingVoice === key) { stopVoice(); return }
+  const toggleVoice = async (
+    v: { key: string; url: string; o?: number; l?: number; s: number; e: number },
+  ) => {
+    if (autoOn) stopAuto(false)
+    if (playingVoice === v.key) { stopVoice(); return }
     stopVoice()
     const token = voiceTokenRef.current
     // 必须在用户点击的同一轮里创建/恢复 AudioContext，await 之后再 resume 可能被自动播放策略拦截
     const ctx = storyAudioCtx()
     if (ctx.state === 'suspended') ctx.resume().catch(() => {})
     try {
-      const buf = await loadVoiceBuffer(url)
+      const buf = await loadVoiceBuffer(v)
       if (token !== voiceTokenRef.current) return
       const src = ctx.createBufferSource()
       src.buffer = buf
@@ -802,28 +864,214 @@ export default function StoryReader() {
         setPlayingVoice(null)
       }
       voiceNodeRef.current = src
-      setPlayingVoice(key)
-      src.start(0, Math.max(0, s), Math.max(0.001, e - s))
+      setPlayingVoice(v.key)
+      src.start(0, Math.max(0, v.s), Math.max(0.001, v.e - v.s))
     } catch {
       setPlayingVoice(null)
     }
   }
 
-  const voiceFor = (seg: { g: string; vk?: Record<string, string> }, li: number) => {
-    const key = seg.vk?.[String(li)]
-    if (!key || !voiceEvent) return null
-    const spans = voiceEvent.lines[key]
-    if (!spans) return null
-    const prefer = lang === 'ko' ? 'ko' : lang === 'en' ? 'en' : 'ja'
-    const vl = spans[prefer] ? prefer : Object.keys(spans).find((l) => spans[l])
-    if (!vl) return null
-    const grp = voiceEvent.groups[seg.g]?.[vl]
-    const span: StoryVoiceSpan | undefined = spans[vl]
-    if (!grp?.f || !span) return null
-    return { key, url: grp.f, s: span.s, e: span.e }
+  /* ---------- 整章自动播放 ---------- */
+  const autoItemsRef = useRef<{ no: number; text: string; voice: ReturnType<typeof voiceFor> }[]>([])
+  const autoSessionRef = useRef(0)
+  const autoTimerRef = useRef<number | null>(null)
+  const autoResolveRef = useRef<(() => void) | null>(null)
+  const autoNodeRef = useRef<AudioBufferSourceNode | null>(null)
+
+  const stopAuto = (resetPos = false) => {
+    autoSessionRef.current += 1
+    if (autoTimerRef.current !== null) {
+      window.clearTimeout(autoTimerRef.current)
+      autoTimerRef.current = null
+    }
+    autoResolveRef.current?.()
+    autoResolveRef.current = null
+    const src = autoNodeRef.current
+    autoNodeRef.current = null
+    if (src) {
+      src.onended = null
+      try { src.stop() } catch { /* already stopped */ }
+      try { src.disconnect() } catch { /* already disconnected */ }
+    }
+    setAutoOn(false)
+    setAutoNo(null)
+    if (resetPos) setAutoPos(0)
   }
 
+  const waitAuto = (ms: number) => new Promise<void>((resolve) => {
+    const timer = window.setTimeout(() => {
+      autoTimerRef.current = null
+      autoResolveRef.current = null
+      resolve()
+    }, ms)
+    autoTimerRef.current = timer
+    autoResolveRef.current = resolve
+  })
+
+  const playAutoClip = (v: { url: string; o?: number; l?: number; s: number; e: number }, session: number) =>
+    new Promise<void>((resolve) => {
+      const ctx = storyAudioCtx()
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+      loadVoiceBuffer(v).then((buf) => {
+        if (session !== autoSessionRef.current) { resolve(); return }
+        const src = ctx.createBufferSource()
+        src.buffer = buf
+        src.connect(ctx.destination)
+        src.onended = () => {
+          if (autoNodeRef.current !== src) return
+          autoNodeRef.current = null
+          autoResolveRef.current = null
+          resolve()
+        }
+        autoNodeRef.current = src
+        autoResolveRef.current = resolve
+        src.start(0, Math.max(0, v.s), Math.max(0.001, v.e - v.s))
+      }).catch(() => {
+        autoResolveRef.current = null
+        resolve()
+      })
+    })
+
+  /** 无配音文本的停留时间：中文/日文/韩文按字数，英文按词数，并计入标点停顿。 */
+  const readingMs = (text: string) => {
+    const cjk = (text.match(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || []).length
+    const words = text.trim().split(/\s+/).filter(Boolean).length
+    const punct = (text.match(/[，。！？、；：…—,.!?;:]/g) || []).length
+    const base = cjk > 0 ? 700 + cjk * 62 : 500 + words * 250
+    return Math.min(9000, Math.max(1400, base + punct * 120))
+  }
+
+  const scrollToAuto = (no: number) => {
+    const el = document.getElementById(`L${no}`)
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const head = document.querySelector<HTMLElement>('.reader-head')
+    const top = Math.min(240, (head?.offsetHeight ?? 160) + 32)
+    if (rect.top < top || rect.bottom > window.innerHeight - 90) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }
+
+  const runAuto = async (start: number, session: number) => {
+    const items = autoItemsRef.current
+    for (let i = start; i < items.length; i++) {
+      if (session !== autoSessionRef.current) return
+      const item = items[i]
+      setAutoPos(i)
+      setAutoNo(item.no)
+      scrollToAuto(item.no)
+      if (item.voice) {
+        await playAutoClip(item.voice, session)
+      } else {
+        await waitAuto(readingMs(item.text))
+      }
+      if (session !== autoSessionRef.current) return
+      await waitAuto(350)
+    }
+    if (session !== autoSessionRef.current) return
+    setAutoOn(false)
+    setAutoNo(null)
+    setAutoPos(0)
+  }
+
+  const startAuto = (from?: number) => {
+    const items = autoItemsRef.current
+    if (!items.length) return
+    // 在点击手势里先解锁 AudioContext，后面的自动切句才不会因浏览器自动播放策略被拦截
+    const ctx = storyAudioCtx()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    stopVoice()
+    stopAuto()
+    const start = from != null ? from : (autoPos >= items.length ? 0 : autoPos)
+    setAutoOn(true)
+    setAutoPos(start)
+    const session = autoSessionRef.current + 1
+    autoSessionRef.current = session
+    void runAuto(start, session)
+  }
+
+  const startAutoAt = (no: number) => {
+    const idx = autoItemsRef.current.findIndex((item) => item.no === no)
+    if (idx >= 0) startAuto(idx)
+  }
+
+  const toggleAuto = () => {
+    setLineMenu(null)
+    if (autoOn) { stopAuto(false); return }
+    startAuto()
+  }
+
+  useEffect(() => {
+    try { localStorage.setItem('reader-voice-lang', voiceLang) } catch { /* ignore */ }
+  }, [voiceLang])
+
+  useEffect(() => {
+    if (!voiceEvent) return
+    if (voiceEvent.langs.includes(voiceLang)) return
+    const next = (['ja', 'en', 'ko'] as const).find((l) => voiceEvent.langs.includes(l))
+    if (next) setVoiceLang(next)
+  }, [voiceEvent, voiceLang])
+
+  // 换章、换界面语言、换配音语言或选择分支时，停止自动播放并回到章首
+  useEffect(() => {
+    stopAuto(true)
+  }, [chapterParam, detail?.id, picks, lang, voiceLang])
+
+  const scrollKeyRef = useRef<string | null>(null)
+  const restoredScrollRef = useRef<Set<string>>(new Set())
+  const scrollSaveTimerRef = useRef<number | null>(null)
+
+  const saveScrollNow = () => {
+    const key = scrollKeyRef.current
+    if (!key) return
+    try { sessionStorage.setItem(key, String(window.scrollY)) } catch { /* ignore */ }
+  }
+
+  // 从角色页浏览器返回时，等正文挂载后再恢复阅读位置
+  useEffect(() => {
+    if (!detail) return
+    const key = storyScrollKey(detail, chapterParam)
+    if (restoredScrollRef.current.has(key)) return
+    restoredScrollRef.current.add(key)
+    let y = 0
+    try { y = Number(sessionStorage.getItem(key) || 0) } catch { /* ignore */ }
+    if (!(y > 0)) return
+    const timer = window.setTimeout(() => {
+      window.scrollTo({ top: y, behavior: 'auto' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [detail, chapterParam])
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (scrollSaveTimerRef.current !== null) return
+      scrollSaveTimerRef.current = window.setTimeout(() => {
+        scrollSaveTimerRef.current = null
+        saveScrollNow()
+      }, 250)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (scrollSaveTimerRef.current !== null) {
+        window.clearTimeout(scrollSaveTimerRef.current)
+        scrollSaveTimerRef.current = null
+      }
+      saveScrollNow()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (lineMenu == null) return
+    const close = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest('.line-tools')) setLineMenu(null)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [lineMenu])
+
   useEffect(() => () => {
+    stopAuto(true)
     voiceTokenRef.current += 1
     const src = voiceNodeRef.current
     voiceNodeRef.current = null
@@ -835,6 +1083,7 @@ export default function StoryReader() {
   }, [])
 
   if (!detail) return <div className="loading">LOADING…</div>
+  scrollKeyRef.current = storyScrollKey(detail, chapterParam)
 
   // 活动 / 个人剧情 / 支线 / 日常（多章节）先进章节目录，点章节才显示正文；
   // 主线一章就是一篇长文，保持原来的整章阅读
@@ -870,6 +1119,20 @@ export default function StoryReader() {
   const chapterHasCg = chapterIndex !== null ? (blocks[chapterIndex]?.runs.size ?? 0) > 0 : hasCg
   const prevCh = chapterIndex !== null && chapterIndex > 0 ? chapterIndex - 1 : null
   const nextCh = chapterIndex !== null && chapterIndex < detail.segments.length - 1 ? chapterIndex + 1 : null
+
+  // 自动播放只走当前屏幕上真实可见的台词（选项未选中的分支不会被播到）
+  const autoItems: { no: number; text: string; voice: ReturnType<typeof voiceFor> }[] = []
+  for (const seg of shownBlocks) {
+    for (const item of seg.seq) {
+      if (item.t !== 'line') continue
+      const ln = seg.lines[item.i]
+      autoItems.push({ no: ln.no, text: ln.txt, voice: voiceFor(seg, item.i) })
+    }
+  }
+  autoItemsRef.current = autoItems
+  const availVoiceLangs = voiceEvent
+    ? (['ja', 'en', 'ko'] as const).filter((l) => voiceEvent.langs.includes(l))
+    : []
 
   if (isMulti && chapterIndex === null) {
     const catWord = detail.cat === 'event' ? '活动' : '话'
@@ -1043,7 +1306,7 @@ export default function StoryReader() {
           默认收起只留切换键，展开才显示 CG 开关与目录（悬浮键会压住正文右下角）。
           ⤢ 查看 CG 的悬浮按钮固定在展开组之上（见 CSS .reader-bg-open）。 */}
       {narrow && (
-        <div className="reader-hud">
+        <div className={`reader-hud${autoItems.length > 0 ? ' with-auto' : ''}`}>
           {hudOpen && chapterHasCg && (
             <button
               type="button"
@@ -1100,6 +1363,24 @@ export default function StoryReader() {
             </>
           )}
         </div>
+        {availVoiceLangs.length > 1 && (
+          <div className="reader-auto">
+            <span className="auto-lang-label">{t('reader_voice_lang')}</span>
+            <div className="auto-langs" role="group" aria-label={t('reader_voice_lang')}>
+              {availVoiceLangs.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  className={voiceLang === l ? 'on' : ''}
+                  onClick={() => setVoiceLang(l)}
+                  aria-pressed={voiceLang === l}
+                >
+                  {l === 'ja' ? t('reader_voice_ja') : l === 'en' ? t('reader_voice_en') : t('reader_voice_ko')}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="reader-body">
@@ -1131,9 +1412,24 @@ export default function StoryReader() {
               const li = item.i
               const ln = seg.lines[li]
               const ch = ln.cid != null ? charsById.get(ln.cid) : undefined
+              const cardId = seg.kc?.[String(li)] ?? ln.cid
+              const card = cardId != null ? charsById.get(cardId) : undefined
               const isNarr = !ln.sp
               const run = seg.runs.get(li)
-              const avatar = ch ? avatarMap[ch.id] : null
+              const self = COMMANDER_SPIDS.has(ln.spid)
+              const avatar = self ? COMMANDER_AVATAR : card ? avatarMap[card.id] : null
+              const avatarHref = !self && card ? `/characters/${card.id}` : null
+              const cardName = card
+                ? pickLang(lang, card.names.zh, card.names.en, card.names.ko, card.names.ja)
+                : ln.sp
+              const nameCh = ch ?? (self ? undefined : card)
+              const avatarNode = (
+                <span className={`line-avatar${self ? ' commander' : ''}${avatar ? '' : ' default'}`}>
+                  {avatar
+                    ? <img src={avatar} alt="" loading="lazy" />
+                    : <DefaultAvatar />}
+                </span>
+              )
               const v = voiceFor(seg, li)
               const speaking = !!v && playingVoice === v.key
               return (
@@ -1144,25 +1440,31 @@ export default function StoryReader() {
                   <div
                     id={`L${ln.no}`}
                     data-run={run}
-                    className={`line ${isNarr ? 'narr' : 'chat'}`}
+                    className={`line ${isNarr ? 'narr' : 'chat'}${autoNo === ln.no ? ' auto-current' : ''}`}
                   >
                     {ln.sp ? (
                       <div className="chat-row">
-                        <span className={`line-avatar${avatar ? '' : ' default'}`}>
-                          {avatar
-                            ? <img src={avatar} alt="" loading="lazy" />
-                            : <DefaultAvatar />}
-                        </span>
+                        {avatarHref ? (
+                          <Link
+                            to={avatarHref}
+                            className="line-avatar-link"
+                            onClick={saveScrollNow}
+                            aria-label={`${t('reader_open_character')}: ${cardName}`}
+                            title={cardName}
+                          >
+                            {avatarNode}
+                          </Link>
+                        ) : avatarNode}
                         <div className="chat-body">
                           <div className={`chat-meta${v ? ' has-voice' : ''}`}>
-                            <span className="spk" style={{ color: ch ? accentFor(ch.id) : undefined }}>
+                            <span className="spk" style={{ color: nameCh ? accentFor(nameCh.id) : undefined }}>
                               {ln.sp}
                             </span>
                             {v && (
                               <button
                                 type="button"
                                 className={`line-voice${speaking ? ' on' : ''}`}
-                                onClick={() => toggleVoice(v.key, v.url, v.s, v.e)}
+                                onClick={() => toggleVoice(v)}
                                 aria-pressed={speaking}
                                 aria-label={speaking ? t('reader_voice_pause') : t('reader_voice')}
                                 title={speaking ? t('reader_voice_pause') : t('reader_voice')}
@@ -1177,6 +1479,30 @@ export default function StoryReader() {
                     ) : (
                       <p>{ln.txt}</p>
                     )}
+                    <div className={`line-tools${lineMenu === ln.no ? ' open' : ''}`}>
+                      <button
+                        type="button"
+                        className={`line-more${lineMenu === ln.no ? ' open' : ''}`}
+                        onClick={() => setLineMenu(lineMenu === ln.no ? null : ln.no)}
+                        aria-label={t('reader_more')}
+                        aria-expanded={lineMenu === ln.no}
+                        title={t('reader_more')}
+                      >
+                        ···
+                      </button>
+                      {lineMenu === ln.no && (
+                        <div className="line-menu" role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => { setLineMenu(null); startAutoAt(ln.no) }}
+                          >
+                            <PlayPauseIcon playing={false} size="10" />
+                            <span>{t('reader_auto_from_here')}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </Fragment>
               )
@@ -1210,6 +1536,23 @@ export default function StoryReader() {
         )}
       </div>
     </div>
+
+    {autoItems.length > 0 && (
+      <div className="auto-dock">
+        <button
+          type="button"
+          className={`auto-play${autoOn ? ' on' : ''}`}
+          onClick={toggleAuto}
+          aria-pressed={autoOn}
+        >
+          <PlayPauseIcon playing={autoOn} size="12" />
+          <span>{autoOn ? t('reader_auto_pause') : t('reader_auto_play')}</span>
+          {(autoOn || autoPos > 0) && (
+            <span className="auto-pos">{autoPos + 1}/{autoItems.length}</span>
+          )}
+        </button>
+      </div>
+    )}
     </>
   )
 }

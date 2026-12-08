@@ -1363,7 +1363,7 @@ export type StoryCgRef = { h: string; n: string; d?: string }
 /** e = 段内 CG 事件：[台词行下标, 该行起的 CG 集合]
  *  ts = 段落标题的其他语言（zh = t 本体），顺序 [en, ko, ja]，缺语言时为空串
  *  vk = 段内行下标 → 语音 key（只收录有音频的行，见 story_voices.json） */
-export type StorySegment = { g: string; t: string; ts?: [string?, string?, string?]; l: StoryLine[]; e?: [number, StoryCgRef[]][]; vk?: Record<string, string> }
+export type StorySegment = { g: string; t: string; ts?: [string?, string?, string?]; l: StoryLine[]; e?: [number, StoryCgRef[]][]; vk?: Record<string, string>; kc?: Record<string, number> }
 
 export type StoryDetail = {
   id: number
@@ -1377,37 +1377,54 @@ export type StoryDetail = {
   segments: StorySegment[]
 }
 
-/** 剧情语音索引（build/export_story_voices.py 产出）：
- *  groups = 章节 → 语言 → 雪碧图；lines = 行 key → 语言 → 起止秒。 */
+/** 剧情语音索引（build/export_all_story_voices.py 产出）。
+ *  story_voices.json 只是紧凑清单，按剧情单元 bucket 指向独立索引；
+ *  索引内 groups = 段落 → 语言 → 雪碧图，lines = 行 key → 语言 → 起止秒。 */
 export type StoryVoiceSpan = { s: number; e: number }
 export type StoryVoiceEvent = {
   title: string
   langs: string[]
-  groups: Record<string, Record<string, { f: string }>>
+  groups: Record<string, Record<string, { f: string; o?: number; l?: number }>>
   lines: Record<string, Record<string, StoryVoiceSpan>>
 }
 
-let cacheStoryVoices: Record<string, StoryVoiceEvent> | null = null
-
-export async function loadStoryVoices(): Promise<Record<string, StoryVoiceEvent>> {
-  if (cacheStoryVoices) return cacheStoryVoices
-  try {
-    const d = await getJSON<{ items: Record<string, StoryVoiceEvent> }>('/data/story_voices.json')
-    cacheStoryVoices = d.items || {}
-  } catch {
-    cacheStoryVoices = {}
-  }
-  return cacheStoryVoices
+export type StoryVoiceManifest = {
+  version: number
+  units: Record<string, { f: string; langs: string[]; groups: number; lines: number }>
 }
 
-/** 按剧情 bucket（如 event_acpuhohoholdit1）找所属活动的语音包。 */
-export function voiceEventFor(
-  voices: Record<string, StoryVoiceEvent>, bucket: string,
-): StoryVoiceEvent | null {
-  for (const [id, ev] of Object.entries(voices)) {
-    if (bucket === id || bucket.startsWith(id) || bucket.startsWith('event_' + id)) return ev
+let cacheVoiceManifest: StoryVoiceManifest | null = null
+
+export async function loadStoryVoiceManifest(): Promise<StoryVoiceManifest> {
+  if (cacheVoiceManifest) return cacheVoiceManifest
+  try {
+    cacheVoiceManifest = await getJSON<StoryVoiceManifest>('/data/story_voices.json')
+  } catch {
+    cacheVoiceManifest = { version: 2, units: {} }
   }
-  return null
+  return cacheVoiceManifest
+}
+
+const voiceUnitCache = new Map<string, StoryVoiceEvent | null>()
+
+/** 按剧情单元 bucket（如 event_acpuhohoholdit1 / d_main_04）按需取语音索引。 */
+export async function loadStoryVoice(bucket: string): Promise<StoryVoiceEvent | null> {
+  const hit = voiceUnitCache.get(bucket)
+  if (hit !== undefined) return hit
+  const manifest = await loadStoryVoiceManifest()
+  const ref = (manifest.units || {})[bucket]
+  if (!ref) {
+    voiceUnitCache.set(bucket, null)
+    return null
+  }
+  try {
+    const ev = await getJSON<StoryVoiceEvent>(ref.f)
+    voiceUnitCache.set(bucket, ev)
+    return ev
+  } catch {
+    voiceUnitCache.set(bucket, null)
+    return null
+  }
 }
 
 /**

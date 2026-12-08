@@ -7,6 +7,7 @@ Cloudflare Pages 免费版单次部署上限 20000 文件。当前 public/ 有�
 
   * cover_src/          —— dev 封面编辑器上传的原图，只在线下裁剪时用
   * cover/*.crop.json   —— 裁剪参数指纹，build_story_covers.py 用，前端不读
+  * charhd/             —— 旧管线把站姿模型渲染成单帧的合成图，页面已不再引用（1,141 个文件）
   * _tmp/、*.bak*       —— 历次构建的临时目录与备份残留
   * img/m/ 中未被引用的中档图 —— 图鉴缩略用 img/s、查看器大图用 img/l，
     img/m 全站只在 CSS / 首页硬编码引用 5 张，其余 2200+ 张是重复的第三份。
@@ -58,7 +59,7 @@ def main():
         sys.exit(1)
 
     removed = 0
-    for name in ("_tmp", "cover_src"):
+    for name in ("_tmp", "cover_src", "charhd"):
         p = os.path.join(DIST, name)
         if os.path.isdir(p):
             removed += rm_tree(p)

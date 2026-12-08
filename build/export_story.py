@@ -87,6 +87,45 @@ def load_locale_titles():
 def main():
     con = sqlite3.connect(DB)
     os.makedirs(OUT, exist_ok=True)
+
+    # 剧情行实际使用的立绘 → 角色卡（ScenarioCharacterSettingTable 官方映射）。
+    # 台词里的 speaker_id 是本体名，立绘可能是同角色的换装卡（如 quiry_w → c034）。
+    scenario_map = {}
+    sm_path = os.path.join(ROOT, "build", "scenario_char_map.json")
+    if os.path.exists(sm_path):
+        with open(sm_path, encoding="utf-8") as f:
+            scenario_map = json.load(f)
+    code_to_id = {
+        code: cid for cid, code in con.execute("SELECT id, code FROM character_entries")
+        if code
+    }
+
+    def site_card(entry):
+        if not entry or not entry.get("cid"):
+            return None
+        return code_to_id.get(f"c{entry['cid']:03d}")
+
+    def base_card(entry):
+        if not entry:
+            return None
+        m = re.match(r"Locale_Character:(\d+)_name$", entry.get("name_key") or "")
+        return code_to_id.get(f"c{int(m.group(1)):03d}") if m else None
+
+    def line_card(spid, ptid):
+        pt = scenario_map.get(ptid or "")
+        if not pt:
+            return None
+        if spid in ("Self", "Choice", "commander", "commander_op_r"):
+            return None
+        sp = scenario_map.get(spid or "")
+        # 立绘不是说话人同族时（镜头给到旁人/NPC 借用立绘），不覆盖头像
+        if sp and sp.get("name_key") != pt.get("name_key"):
+            return None
+        card = site_card(pt)
+        if not card or card == base_card(pt):
+            return None
+        return card
+
     # 不整批删除旧分片（沙箱批量删除保护）：下面按当前单元 id 逐个覆盖写出，
     # 已消失单元的旧文件留着也无害（前端只按 story_index 的 id 加载）。
 
@@ -275,15 +314,18 @@ def main():
         " segment_count, line_count, source FROM story_units ORDER BY sort_order"
     ).fetchall()
 
-    # 语音索引（build/export_story_voices.py 产出）：只给真正有语音的行写 key，
+    # 语音索引（build/export_all_story_voices.py 产出）：只给真正有语音的行写 key，
     # 避免把 40 多万条台词的音轨 key 全塞进分片。前端按段内行号取 vk[i]。
+    # 索引按单元 bucket 拆成多个 JSON，这里全部读一遍取并集。
     voice_keys: set[str] = set()
-    voice_path = os.path.join(ROOT, "public", "data", "story_voices.json")
-    if os.path.exists(voice_path):
+    voice_dir = os.path.join(ROOT, "public", "data", "story_voices")
+    if os.path.isdir(voice_dir):
         try:
-            with open(voice_path, encoding="utf-8") as f:
-                for ev in json.load(f).get("items", {}).values():
-                    voice_keys.update((ev.get("lines") or {}).keys())
+            for fn in os.listdir(voice_dir):
+                if not fn.endswith(".json"):
+                    continue
+                with open(os.path.join(voice_dir, fn), encoding="utf-8") as f:
+                    voice_keys.update((json.load(f).get("lines") or {}).keys())
         except Exception:
             voice_keys = set()
 
@@ -301,12 +343,12 @@ def main():
             if not lcount:
                 continue
             ls = con.execute(
-                "SELECT id, line_key, speaker, speaker_id, text_zh, text_en, text_ko, text_ja"
+                "SELECT id, line_key, speaker, speaker_id, portrait_id, text_zh, text_en, text_ko, text_ja"
                 " FROM story_lines WHERE segment_id=? ORDER BY seq", (sid,)
             ).fetchall()
             # 段内 CG 事件：[行下标, [CG 引用, ...]]，主帧在前、_bg 在前景之后
             events = []
-            for idx, (lid, lk, _sp, _spid, _txt, _en, _ko, _ja) in enumerate(ls):
+            for idx, (lid, lk, _sp, _spid, _ptid, _txt, _en, _ko, _ja) in enumerate(ls):
                 asset = line_assets.get(lk) or {}
                 cgd, cgb = asset.get("model") or "", asset.get("cgb") or ""
                 refs = [r for r in (cg_ref(n, cgd, cgb) for n in cg_by_line.get((sid, lid), [])) if r]
@@ -339,9 +381,20 @@ def main():
                 "t": stitle or part or "",
                 # [说话人, 说话人 id, 简中, 英文, 韩文, 日文]
                 "l": [[sp or "", spid or "", txt or "", en or "", ko or "", ja or ""]
-                      for _lid, _lk, sp, spid, txt, en, ko, ja in ls],
+                      for _lid, _lk, sp, spid, _ptid, txt, en, ko, ja in ls],
                 "e": events,
             }
+            # 行号 → 实际使用的换装角色卡（只在立绘与本体不同时写入）
+            kc = {}
+            for i, row in enumerate(ls):
+                sp, spid, ptid = row[2], row[3], row[4]
+                if not sp:
+                    continue
+                card = line_card(spid, ptid)
+                if card:
+                    kc[str(i)] = card
+            if kc:
+                seg["kc"] = kc
             # 行号 → 语音 key（只收录有音频的行；key 见 story_voices.json）
             vk = {str(i): lk for i, (_lid, lk, *_rest) in enumerate(ls)
                   if lk and lk in voice_keys}
