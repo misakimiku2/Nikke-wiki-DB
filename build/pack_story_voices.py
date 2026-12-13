@@ -27,7 +27,8 @@ VOICE = os.path.join(PUB, "story_voice")
 PACK = os.path.join(VOICE, "pack")
 INDEX = os.path.join(PUB, "data", "story_voices")
 CAP = 20 * 1024 * 1024
-LANGS = ("ja", "en", "ko")
+LANGS = ("ja", "en", "ko", "zh")
+PACK_PREFIX = "/story_voice/pack/"
 
 
 def main():
@@ -53,9 +54,12 @@ def main():
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         for lang in LANGS:
-            entries = [(g, v[lang]) for g, v in data.get("groups", {}).items() if lang in v]
+            # 已打包进 pack 的条目不再处理（增量补语言时保护 ja/en/ko 既有条目）
+            entries = [(g, v[lang]) for g, v in data.get("groups", {}).items()
+                       if lang in v and not str(v[lang].get("f", "")).startswith(PACK_PREFIX)]
             if not entries:
                 continue
+            attempted = {g for g, _ in entries}
             # 按顺序装包，单包不超过 CAP
             parts: list[list[tuple[str, str, int]]] = []
             cur: list[tuple[str, str, int]] = []
@@ -93,7 +97,7 @@ def main():
                 total += offset
             # 源文件缺失的段落从索引里摘掉，避免删掉逐段目录后指向不存在的路径
             for g in list(data["groups"]):
-                if lang in data["groups"][g] and g not in packed:
+                if lang in data["groups"][g] and g in attempted and g not in packed:
                     del data["groups"][g][lang]
                     if not data["groups"][g]:
                         del data["groups"][g]

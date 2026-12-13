@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import StoryVoiceBadge from '../components/StoryVoiceBadge'
 import { isStoryUnitVisible, loadStoryIndex, nf, type StoryUnit } from '../data'
 import { pickLang, useLang } from '../lang'
 import { useUI, type UIKey } from '../ui'
@@ -100,6 +101,7 @@ export default function Story() {
                         ? String(u.chapter).padStart(2, '0')
                         : u.label.slice(0, 2)}
                     </span>
+                    <StoryVoiceBadge langs={u.voice} />
                   </div>
                   <div className="story-body">
                     <h3>{title}</h3>

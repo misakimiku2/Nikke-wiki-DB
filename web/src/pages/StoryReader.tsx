@@ -15,7 +15,7 @@ import commanderAvatar from '../assets/commander.webp'
 import { miniGamesFor } from '../games'
 import { usePageTitle } from '../usePageTitle'
 import { commanderName, pickLang, useLang, type ContentLang } from '../lang'
-import { fmt, useUI, type UIKey } from '../ui'
+import { fmt, useUI, voiceLangLabel, type UIKey } from '../ui'
 
 /** 段落标题按内容语言取值（ts = [en, ko, ja]），缺语言回退中文。 */
 function segTitle(lang: ContentLang, seg: Pick<StorySegment, 't' | 'ts'>): string {
@@ -36,6 +36,33 @@ type Frame = {
 const CG_CMD_NAMES = new Set(['black', 'none'])
 const COMMANDER_AVATAR = commanderAvatar
 const COMMANDER_SPIDS = new Set(['Self', 'Choice', 'commander', 'commander_op_r'])
+
+/** 阅读器书签：记录单元 + 单元内全局行号，跳转复用 `?line=` 深链定位。 */
+type StoryBookmark = {
+  key: string
+  unitId: number
+  line: number
+  title: string
+  chapter: number | null
+  chapterTitle: string
+  speaker: string
+  text: string
+  at: number
+}
+
+const BOOKMARK_STORE = 'story-bookmarks'
+
+function loadStoryBookmarks(): StoryBookmark[] {
+  try {
+    const raw = localStorage.getItem(BOOKMARK_STORE)
+    const list = raw ? JSON.parse(raw) : []
+    return Array.isArray(list) ? list.filter((b) => b && typeof b.key === 'string') : []
+  } catch { return [] }
+}
+
+function saveStoryBookmarks(list: StoryBookmark[]) {
+  try { localStorage.setItem(BOOKMARK_STORE, JSON.stringify(list)) } catch { /* ignore */ }
+}
 
 /** 阅读进度按「剧情 + 章节」存 sessionStorage，供从角色页返回时恢复。 */
 function storyScrollKey(detail: StoryDetail, chapterParam: string | null): string {
@@ -106,6 +133,20 @@ function DefaultAvatar() {
 /** 正文渲染序列：普通台词行，或一组选项（数字为段内 0-based 行下标） */
 type SeqItem = { t: 'line'; i: number } | { t: 'choice'; lines: number[] }
 
+function BookmarkIcon({ filled = false, size = 14 }: { filled?: boolean; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path
+        d="M6.8 3.2h10.4a.9.9 0 0 1 .9.9V21l-6.1-4.2L5.9 21V4.1a.9.9 0 0 1 .9-.9z"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 type Block = {
   t: string
   g: string
@@ -161,11 +202,14 @@ function StoryCgBg({
   frames,
   onOpen,
   btnGate,
+  pauseWhileScrolling,
 }: {
   frames: Frame[]
   onOpen: (name: string) => void
   /** 额外显示门槛（移动端 HUD 收起时为 false），paint 每帧读 ref */
   btnGate?: React.MutableRefObject<boolean>
+  /** 移动端：滚动时暂停实时模型渲染，把 GPU 让给滚动 */
+  pauseWhileScrolling?: boolean
 }) {
   const t = useUI()
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -180,6 +224,18 @@ function StoryCgBg({
   const paintRef = useRef<() => void>(() => {})
   const framesRef = useRef(frames)
   framesRef.current = frames
+
+  /** 邻近 CG 预取：滚到下一段前把图放进浏览器缓存，换图时不用当场解码掉帧 */
+  const prefetched = useRef(new Set<string>())
+  const lastRun = useRef(-1)
+  const lastCov = useRef(-1)
+  const prefetch = (hash: string | null) => {
+    if (!hash || prefetched.current.has(hash)) return
+    prefetched.current.add(hash)
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = `/img/l/${hash}.webp`
+  }
 
   // 实时模型：只在当前可见区间是动态 CG 时挂载，滚走就卸载，避免后台空转
   const [spineName, setSpineName] = useState<string | null>(null)
@@ -261,6 +317,18 @@ function StoryCgBg({
       }
 
       const frame = best >= 0 && bestCov > 0.001 ? framesRef.current[best] : null
+
+      // 跑到新的 CG 区间时，顺手预取前后相邻帧（每个图只取一次）
+      if (best !== lastRun.current) {
+        lastRun.current = best
+        for (const i of [best + 1, best - 1]) {
+          const near = framesRef.current[i]
+          if (!near) continue
+          prefetch(near.fg)
+          prefetch(near.bg)
+        }
+      }
+
       const wantSpine = frame?.fgSpine || null
       if (wantSpine !== curSpine.current) {
         curSpine.current = wantSpine
@@ -269,8 +337,13 @@ function StoryCgBg({
         setSpineKey((k) => k + 1)
       }
 
-      // 合成后的统一不透明度：两层先不透明地叠好，再整体淡入/淡出
-      if (layersRef.current) layersRef.current.style.setProperty('--cov', String(Math.min(1, bestCov)))
+      // 合成后的统一不透明度：两层先不透明地叠好，再整体淡入/淡出。
+      // 变化小于 0.2% 时不写，减少滚动途中无意义的重绘
+      const cov = Math.min(1, bestCov)
+      if (layersRef.current && Math.abs(cov - lastCov.current) > 0.002) {
+        lastCov.current = cov
+        layersRef.current.style.setProperty('--cov', String(cov))
+      }
 
       const btn = btnRef.current
       const setFg = (hash: string | null, hasSpine: boolean, name: string | null) => {
@@ -338,7 +411,16 @@ function StoryCgBg({
     paintRef.current = paint
 
     const onScroll = () => { if (!raf.current) raf.current = requestAnimationFrame(paint) }
-    const onResize = () => { measure(); onScroll() }
+    // 移动端地址栏收放会频繁触发 resize，但宽度没变、行坐标也没变：
+    // 只有宽度变化才重新测量，避免滚动途中反复 getBoundingClientRect 造成卡顿
+    let lastW = window.innerWidth
+    const onResize = () => {
+      if (window.innerWidth !== lastW) {
+        lastW = window.innerWidth
+        measure()
+      }
+      onScroll()
+    }
     paint()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onResize)
@@ -367,7 +449,13 @@ function StoryCgBg({
           ))}
           {spineName && (
             <div key={spineKey} ref={spineLayerRef} className="slot-spine" style={{ opacity: 0 }}>
-              <SpinePlayer name={spineName} controls={false} fitMode="cover" onReady={onModelReady} />
+              <SpinePlayer
+                name={spineName}
+                controls={false}
+                fitMode="cover"
+                pauseWhileScrolling={pauseWhileScrolling}
+                onReady={onModelReady}
+              />
             </div>
           )}
         </div>
@@ -397,6 +485,7 @@ function StoryCgBg({
  */
 function ReaderNav({
   open, onOpen, onClose, index, detail, panelCat, setPanelCat, chapterIndex, backTo,
+  bookmarks, onRemoveBookmark,
 }: {
   open: boolean
   onOpen: () => void
@@ -407,6 +496,8 @@ function ReaderNav({
   setPanelCat: (cat: string) => void
   chapterIndex: number | null
   backTo: string
+  bookmarks: StoryBookmark[]
+  onRemoveBookmark: (key: string) => void
 }) {
   const cats = useMemo(() => {
     const seen: { cat: string; label: string; n: number }[] = []
@@ -447,6 +538,40 @@ function ReaderNav({
           <span>{t('reader_toc')}</span>
           <button className="rn-close" onClick={onClose} aria-label="收起目录">×</button>
         </div>
+
+        {bookmarks.length > 0 && (
+          <div className="rn-bookmarks">
+            <div className="rn-bm-head">
+              <BookmarkIcon filled size={12} />
+              <span>{t('reader_bookmark')}</span>
+              <em>{bookmarks.length}</em>
+            </div>
+            {bookmarks.map((b) => (
+              <div className="rn-bm" key={b.key}>
+                <Link
+                  to={`/story/${b.unitId}?line=${b.line}`}
+                  className="rn-bm-main"
+                  onClick={narrow}
+                  title={b.text}
+                >
+                  <span className="rn-bm-title">
+                    {b.title}{b.chapterTitle ? ` · ${b.chapterTitle}` : ''}
+                  </span>
+                  <span className="rn-bm-text">
+                    {b.speaker ? `${b.speaker}：` : ''}{b.text}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="rn-bm-del"
+                  onClick={() => onRemoveBookmark(b.key)}
+                  title={t('reader_bookmark_remove')}
+                  aria-label={t('reader_bookmark_remove')}
+                >×</button>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="rn-cats">
           {cats.map((c) => (
@@ -587,6 +712,19 @@ export default function StoryReader() {
     // ⤢ 的显隐由 paint 每帧驱动，切收展后主动触发一次重绘
     window.dispatchEvent(new Event('resize'))
   }
+
+  // 阅读器书签：存在 localStorage，跨单元/章节共享
+  const [bookmarks, setBookmarks] = useState<StoryBookmark[]>(loadStoryBookmarks)
+  const [bmToast, setBmToast] = useState('')
+  const bmToastTimer = useRef<number | null>(null)
+  const flashBm = (msg: string) => {
+    setBmToast(msg)
+    if (bmToastTimer.current !== null) window.clearTimeout(bmToastTimer.current)
+    bmToastTimer.current = window.setTimeout(() => setBmToast(''), 1600)
+  }
+  useEffect(() => () => {
+    if (bmToastTimer.current !== null) window.clearTimeout(bmToastTimer.current)
+  }, [])
 
   useEffect(() => {
     setDetail(null)
@@ -751,7 +889,9 @@ export default function StoryReader() {
     return { blocks, frames }
   }, [detail, flowMap, picks, lang, speakerMap, nameMap, jumpLine])
 
-  const hasCg = frames.length > 0
+  // 阅读器只展示 CG / 动态 CG；场景换景只留空帧当边界，不计入「有 CG」
+  const isCgFrame = (f: Frame | undefined) => !!(f && (f.fg || f.fgSpine))
+  const hasCg = frames.some(isCgFrame)
 
   useEffect(() => {
     const target = params.get('line')
@@ -798,10 +938,10 @@ export default function StoryReader() {
   }, [chars, imgs, mi])
 
   const [playingVoice, setPlayingVoice] = useState<string | null>(null)
-  const [voiceLang, setVoiceLang] = useState<'ja' | 'en' | 'ko'>(() => {
+  const [voiceLang, setVoiceLang] = useState<'ja' | 'en' | 'ko' | 'zh'>(() => {
     try {
       const saved = localStorage.getItem('reader-voice-lang')
-      return saved === 'ko' || saved === 'en' ? saved : 'ja'
+      return saved === 'ko' || saved === 'en' || saved === 'zh' ? saved : 'ja'
     } catch { return 'ja' }
   })
   const [autoOn, setAutoOn] = useState(false)
@@ -1018,16 +1158,11 @@ export default function StoryReader() {
     startAuto()
   }
 
+  // 配音语言是全局偏好（localStorage），本剧缺该语言时 voiceFor 逐行回退，
+  // 不把偏好改写成别的语言——否则看完一部无中配的剧情后，偏好会被永久改成日配。
   useEffect(() => {
     try { localStorage.setItem('reader-voice-lang', voiceLang) } catch { /* ignore */ }
   }, [voiceLang])
-
-  useEffect(() => {
-    if (!voiceEvent) return
-    if (voiceEvent.langs.includes(voiceLang)) return
-    const next = (['ja', 'en', 'ko'] as const).find((l) => voiceEvent.langs.includes(l))
-    if (next) setVoiceLang(next)
-  }, [voiceEvent, voiceLang])
 
   // 换章、换界面语言、换配音语言或选择分支时，停止自动播放并回到章首
   useEffect(() => {
@@ -1133,7 +1268,9 @@ export default function StoryReader() {
     : ''
   const shownBlocks = chapterIndex !== null ? blocks.slice(chapterIndex, chapterIndex + 1) : blocks
   const shownTotal = chapterSeg ? chapterSeg.l.length : total
-  const chapterHasCg = chapterIndex !== null ? (blocks[chapterIndex]?.runs.size ?? 0) > 0 : hasCg
+  const chapterHasCg = chapterIndex !== null
+    ? [...(blocks[chapterIndex]?.runs.values() ?? [])].some((ri) => isCgFrame(frames[ri]))
+    : hasCg
   const prevCh = chapterIndex !== null && chapterIndex > 0 ? chapterIndex - 1 : null
   const nextCh = chapterIndex !== null && chapterIndex < detail.segments.length - 1 ? chapterIndex + 1 : null
 
@@ -1148,8 +1285,70 @@ export default function StoryReader() {
   }
   autoItemsRef.current = autoItems
   const availVoiceLangs = voiceEvent
-    ? (['ja', 'en', 'ko'] as const).filter((l) => voiceEvent.langs.includes(l))
+    ? (['ja', 'en', 'ko', 'zh'] as const).filter((l) => voiceEvent.langs.includes(l))
     : []
+  // 选择器高亮：偏好语言本剧没有时，显示实际生效的第一种语言
+  const activeVoiceLang = availVoiceLangs.includes(voiceLang)
+    ? voiceLang
+    : availVoiceLangs[0]
+
+  const removeBookmark = (key: string) => {
+    setBookmarks((prev) => {
+      const next = prev.filter((b) => b.key !== key)
+      saveStoryBookmarks(next)
+      return next
+    })
+  }
+
+  /** 当前阅读位置对应的行号：取视口顶部（避开 sticky 头部）第一条可见台词。 */
+  const currentBookmarkLine = () => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('.reader .line[id^="L"]'))
+    if (!els.length) return null
+    const head = document.querySelector<HTMLElement>('.reader-head')
+    // 头部滚出视口后（移动端非 sticky）不能继续跟随它的负坐标，否则会误取第一行
+    const anchor = Math.max(24, (head ? head.getBoundingClientRect().bottom : 0) + 16)
+    const pick = els.find((el) => el.getBoundingClientRect().bottom >= anchor) || els[els.length - 1]
+    const no = Number(pick.id.slice(1))
+    return Number.isFinite(no) ? no : null
+  }
+
+  /** 收藏/取消收藏当前行 */
+  const toggleBookmark = () => {
+    const no = currentBookmarkLine()
+    if (no === null) return
+    const key = `${detail.id}:${no}`
+    if (bookmarks.some((b) => b.key === key)) {
+      removeBookmark(key)
+      flashBm(t('reader_bookmark_removed'))
+      return
+    }
+    let acc = 0
+    let speaker = ''
+    let text = ''
+    let chapter: number | null = null
+    let chapterTitle = ''
+    for (let i = 0; i < detail.segments.length; i++) {
+      const seg = detail.segments[i]
+      if (no < acc + seg.l.length) {
+        const ln = blocks[i]?.lines[no - acc]
+        speaker = ln?.sp ?? ''
+        text = ln?.txt ?? seg.l[no - acc]?.[2] ?? ''
+        if (isMulti) {
+          chapter = i
+          chapterTitle = segTitle(lang, seg) || `第 ${i + 1} 章`
+        }
+        break
+      }
+      acc += seg.l.length
+    }
+    const next = [{
+      key, unitId: detail.id, line: no,
+      title: unitTitle, chapter, chapterTitle, speaker, text, at: Date.now(),
+    }, ...bookmarks].slice(0, 80)
+    setBookmarks(next)
+    saveStoryBookmarks(next)
+    flashBm(t('reader_bookmark_added'))
+  }
 
   if (isMulti && chapterIndex === null) {
     const catWord = detail.cat === 'event' ? '活动' : '话'
@@ -1165,6 +1364,8 @@ export default function StoryReader() {
           setPanelCat={setPanelCat}
           chapterIndex={chapterIndex}
           backTo={backTo}
+          bookmarks={bookmarks}
+          onRemoveBookmark={removeBookmark}
         />
         {/* 移动端目录入口：竖签在窄屏隐藏，列表页同样用右下角 HUD */}
         {narrow && (
@@ -1307,6 +1508,8 @@ export default function StoryReader() {
         setPanelCat={setPanelCat}
         chapterIndex={chapterIndex}
         backTo={backTo}
+        bookmarks={bookmarks}
+        onRemoveBookmark={removeBookmark}
       />
     <div className={`reader ${showBg ? 'has-cg' : ''}`}>
       {/* 背景层：透明度跟随滚动进度，动态 CG 直接播实时模型，点击进入二级查看页 */}
@@ -1316,23 +1519,49 @@ export default function StoryReader() {
           frames={frames}
           onOpen={(cgName) => navigate(`/cg/${encodeURIComponent(cgName)}`)}
           btnGate={hudOpenRef}
+          pauseWhileScrolling={narrow}
         />
       )}
 
-      {/* 移动端阅读 HUD（≤980px 渲染）：头部不再 sticky，滚走后靠它访问目录/背景开关。
-          默认收起只留切换键，展开才显示 CG 开关与目录（悬浮键会压住正文右下角）。
+      {/* 移动端阅读 HUD（≤980px 渲染）：头部不再 sticky，滚走后靠它访问自动播放/
+          书签/背景开关/目录。默认收起只留切换键（悬浮键会压住正文右下角）。
           ⤢ 查看 CG 的悬浮按钮固定在展开组之上（见 CSS .reader-bg-open）。 */}
       {narrow && (
-        <div className={`reader-hud${autoItems.length > 0 ? ' with-auto' : ''}`}>
+        <div className="reader-hud">
+          {hudOpen && autoItems.length > 0 && (
+            <button
+              type="button"
+              className={`hud-btn${autoOn ? ' on' : ''}`}
+              onClick={toggleAuto}
+              aria-pressed={autoOn}
+              title={autoOn ? t('reader_auto_pause') : t('reader_auto_play')}
+              aria-label={autoOn ? t('reader_auto_pause') : t('reader_auto_play')}
+            >
+              <PlayPauseIcon playing={autoOn} size={16} />
+            </button>
+          )}
+          {hudOpen && (
+            <button
+              type="button"
+              className="hud-btn"
+              onClick={toggleBookmark}
+              title={t('reader_bookmark_add')}
+              aria-label={t('reader_bookmark_add')}
+            >
+              <BookmarkIcon size={16} />
+            </button>
+          )}
           {hudOpen && chapterHasCg && (
             <button
               type="button"
-              className={`hud-btn${bgOn ? ' on' : ''}`}
+              className="hud-switch"
+              role="switch"
+              aria-checked={bgOn}
               onClick={toggleBg}
-              aria-pressed={bgOn}
               title={t('reader_bg_toggle')}
             >
-              CG
+              <span>{t('reader_bg_switch')}</span>
+              <span className="hud-switch-track" aria-hidden="true"><i /></span>
             </button>
           )}
           {hudOpen && (
@@ -1365,6 +1594,16 @@ export default function StoryReader() {
           <span className="reader-cat">{t(`cat_${detail.cat}` as UIKey)}</span>
           <h1>{chapterIndex !== null ? chapterTitle : unitTitle}</h1>
           <span className="reader-count">{nf(shownTotal)} {t('unit_lines')}</span>
+          <button
+            type="button"
+            className="reader-bookmark"
+            onClick={toggleBookmark}
+            title={t('reader_bookmark_add')}
+            aria-label={t('reader_bookmark_add')}
+          >
+            <BookmarkIcon />
+            <span>{t('reader_bookmark')}</span>
+          </button>
         </div>
         {chapterIndex !== null && <div className="reader-sub">{unitTitle}</div>}
         <div className="reader-nav">
@@ -1388,11 +1627,11 @@ export default function StoryReader() {
                 <button
                   key={l}
                   type="button"
-                  className={voiceLang === l ? 'on' : ''}
+                  className={activeVoiceLang === l ? 'on' : ''}
                   onClick={() => setVoiceLang(l)}
-                  aria-pressed={voiceLang === l}
+                  aria-pressed={activeVoiceLang === l}
                 >
-                  {l === 'ja' ? t('reader_voice_ja') : l === 'en' ? t('reader_voice_en') : t('reader_voice_ko')}
+                  {voiceLangLabel(l, t)}
                 </button>
               ))}
             </div>
@@ -1554,19 +1793,20 @@ export default function StoryReader() {
       </div>
     </div>
 
-    {autoItems.length > 0 && (
+    {bmToast && <div className="reader-toast" role="status">{bmToast}</div>}
+
+    {/* 桌面端自动播放：只保留图标（移动端放进右下角 HUD） */}
+    {!narrow && autoItems.length > 0 && (
       <div className="auto-dock">
         <button
           type="button"
           className={`auto-play${autoOn ? ' on' : ''}`}
           onClick={toggleAuto}
           aria-pressed={autoOn}
+          title={autoOn ? t('reader_auto_pause') : t('reader_auto_play')}
+          aria-label={autoOn ? t('reader_auto_pause') : t('reader_auto_play')}
         >
-          <PlayPauseIcon playing={autoOn} size="12" />
-          <span>{autoOn ? t('reader_auto_pause') : t('reader_auto_play')}</span>
-          {(autoOn || autoPos > 0) && (
-            <span className="auto-pos">{autoPos + 1}/{autoItems.length}</span>
-          )}
+          <PlayPauseIcon playing={autoOn} size={16} />
         </button>
       </div>
     )}

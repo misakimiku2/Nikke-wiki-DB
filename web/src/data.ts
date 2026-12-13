@@ -1332,6 +1332,8 @@ export type StoryUnit = {
   cover?: string | null
   /** 剧情简介：通读全文后撰写，缺失时卡片回退到首段摘录 */
   summary?: string
+  /** 有配音的语言（如 ['en','ja','ko','zh']）；空/缺省表示无配音 */
+  voice?: string[]
   /** 被挂到某个父活动详情页的分支单元 id（目录页隐藏，直链/搜索仍可达） */
   branchOf?: number
   /** 父活动详情页下方的分支小卡 */

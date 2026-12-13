@@ -101,6 +101,9 @@ export type SpinePlayerProps = {
   className?: string
   /** 是否渲染自带控制条；二级查看页传 false，改用页面底部统一控制条 */
   controls?: boolean
+  /** 页面滚动时暂停逐帧渲染（停手约 0.2s 后自动恢复）。阅读器整屏背景用：
+      把 GPU 让给滚动，手机滑动时不再和整屏 WebGL 抢帧 */
+  pauseWhileScrolling?: boolean
   /** 加载并渲染出第一帧后回调（用于「静态合成图 → 实时模型」的过渡） */
   onReady?: () => void
   /** 约 10Hz 的状态推送，供时间轴刷新 */
@@ -330,7 +333,7 @@ function collectSlotCenters(skeleton: any): Array<[number, number]> {
 export default function SpinePlayer({
   name, dir = 'spine', className = '', controls = true, onReady, onTick, onView, onError, controllerRef,
   backgroundSrc, fitMode = 'contain', hideShadows, sceneBg, sceneBg2, sceneBg3, sceneBg4, pickDefaultAnim, extra, calib, layerNames,
-  fitLayers, bgSegment, cameraFollow = true,
+  fitLayers, bgSegment, cameraFollow = true, pauseWhileScrolling = false,
 }: SpinePlayerProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -388,6 +391,12 @@ export default function SpinePlayer({
     let ro: ResizeObserver | null = null
     let scene: SceneRenderer | null = null
     const cleanups: Array<() => void> = []
+
+    // 滚动期间暂停逐帧渲染（阅读器整屏背景）：停手 200ms 后自动恢复，
+    // 避免整屏 WebGL 与滚动合成抢同一块 GPU 导致手机掉帧
+    let scrollHoldUntil = 0
+    const onScrollHold = () => { scrollHoldUntil = performance.now() + 200 }
+    if (pauseWhileScrolling) window.addEventListener('scroll', onScrollHold, { passive: true })
 
     // 所有可变播放状态放在闭包里，由 controller 直接读写，避免每帧 setState
     let state: AnimationState | null = null
@@ -2102,6 +2111,12 @@ export default function SpinePlayer({
         let last = performance.now()
         const loop = (now: number) => {
           if (disposed || !scene || !state || !skeleton) return
+          if (pauseWhileScrolling && now < scrollHoldUntil) {
+            // 跳过本帧绘制，但要推进时间基准，恢复时不会出现一次大跳
+            last = now
+            raf = requestAnimationFrame(loop)
+            return
+          }
           const dt = Math.min(0.05, (now - last) / 1000)
           last = now
           if (playing) state.update(dt)
@@ -2191,13 +2206,14 @@ export default function SpinePlayer({
     return () => {
       disposed = true
       if (raf) cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScrollHold)
       ro?.disconnect()
       cleanups.forEach((fn) => fn())
       try { scene?.dispose() } catch { /* ignore */ }
       if (controllerRef) controllerRef.current = null
       localCtrl.current = null
     }
-  }, [name, dir, controllerRef, fitMode, hideShadows, pickDefaultAnim, sceneBg, layerNames?.bg, layerNames?.fg, bgSegment])
+  }, [name, dir, controllerRef, fitMode, hideShadows, pickDefaultAnim, sceneBg, layerNames?.bg, layerNames?.fg, bgSegment, pauseWhileScrolling])
 
   if (error) {
     return <div className={`spine-player err ${className}`}>模型加载失败：{error}</div>

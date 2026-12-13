@@ -353,20 +353,22 @@ def main():
                 cgd, cgb = asset.get("model") or "", asset.get("cgb") or ""
                 refs = [r for r in (cg_ref(n, cgd, cgb) for n in cg_by_line.get((sid, lid), [])) if r]
                 # 场景背景切换（bg 字段，black=黑屏转场、none=清空背景、其余为
-                # 06_剧情背景 场景板）：列表末位 = 该行结束时的背景状态。阅读器
-                # 的场景背景层由此驱动——CG 挂屏期间的黑屏/换景也能如实呈现。
-                # black/none/red/White/Opacity_60 是纯色板（已从图库剔除，见
-                # cg_exclude.json）：black/none 输出空 hash 的命令帧由前端按语义
-                # 渲染；红闪/白闪/压暗是瞬时叠加特效，直接不引用（保持原背景）。
+                # 06_剧情背景 场景板）：列表末位 = 该行结束时的背景状态。
+                # 阅读器只展示 CG / 动态 CG，普通场景背景不再作为画面输出；
+                # 换景在这里只保留「结束当前 CG」的边界语义（空 hash 命令帧）。
+                # black/none/red/White/Opacity_60 是纯色板（见 cg_exclude.json）：
+                # black 保留黑屏转场命令帧；红闪/白闪/压暗是瞬时叠加特效，直接
+                # 跳过（保持当前画面）。
                 bg_list = asset.get("bg") or []
                 if bg_list:
                     last = bg_list[-1]
-                    if last == "none":
-                        refs.append({"h": "", "n": "none"})   # 清空背景：h 留空，前端按空帧处理
-                    elif last == "black":
-                        refs.append({"h": "", "n": "black"})  # 黑屏转场：命令帧，前端渲染纯黑
-                    elif cg_hash.get(last):
-                        refs.append({"h": cg_hash[last], "n": last})
+                    if last == "black":
+                        refs.append({"h": "", "n": "black"})  # 黑屏转场：命令帧，前端按空帧处理
+                    elif last in ("red", "White", "Opacity_60"):
+                        pass                                  # 瞬时叠加特效：不改变当前 CG
+                    else:
+                        # none / 普通场景板：只结束当前 CG，不显示背景图
+                        refs.append({"h": "", "n": "none"})
                 # 去重：动态行的 X_bg（上游 token）与配对补的 X 会变换成同一个
                 # 「背景+模型」引用
                 refs = list({(r["h"], r["n"], r.get("d", "")): r for r in refs}.values())

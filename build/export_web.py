@@ -453,6 +453,16 @@ def main():
                     continue
 
     units = []
+    # 语音覆盖语言（build/export_cn_story_voices.py + pack_story_voices.py 产出的 manifest）
+    voice_units = {}
+    voice_manifest = os.path.join(OUT, "story_voices.json")
+    if os.path.exists(voice_manifest):
+        try:
+            with open(voice_manifest, encoding="utf-8") as f:
+                voice_units = json.load(f).get("units") or {}
+        except Exception:
+            voice_units = {}
+
     for (uid, cat, label, bucket, title, ch, segs, lines, source) in con.execute("""
         SELECT id, category, category_label, bucket, title, chapter_no,
                segment_count, line_count, source
@@ -497,6 +507,9 @@ def main():
             unit["titles"] = titles
         if uid in summaries:
             unit["summary"] = summaries[uid]
+        vinfo = voice_units.get(bucket)
+        if vinfo and vinfo.get("langs"):
+            unit["voice"] = vinfo["langs"]
         units.append(unit)
 
     # 分支挂接：子单元保留独立详情与直链，只在目录页隐藏；父单元拿 branches 数组

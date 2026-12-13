@@ -164,6 +164,7 @@ const DICT = {
   story_title: ['剧情全文', 'Story', '스토리 전문', 'ストーリー全文'],
   story_none: ['暂无剧情', 'No stories', '스토리가 없습니다', 'ストーリーがありません'],
   story_fill: ['补全', 'Fill-in', '보완', '補完'],
+  story_voice_tag: ['有配音', 'Voiced', '음성 있음', 'ボイスあり'],
   unit_lines: ['句', 'lines', '자', '句'],
   unit_segs: ['段', 'segments', '개', '片'],
   story_start: ['开始阅读', 'Start Reading', '읽기 시작', '読み始める'],
@@ -188,6 +189,7 @@ const DICT = {
     'Background toggle (off = text only, saves power)',
     '배경 토글 (끄면 본문만 표시, 절전)',
     '背景切替（オフで本文のみ、省電力）'],
+  reader_bg_switch: ['动态背景', 'Live BG', '실시간 배경', 'ライブ背景'],
   reader_hud_show: ['展开悬浮按钮', 'Show quick actions', '퀵 버튼 펼치기', 'クイックボタンを表示'],
   reader_hud_hide: ['收起悬浮按钮', 'Hide quick actions', '퀵 버튼 접기', 'クイックボタンを隠す'],
   reader_open_cg: ['打开 CG 查看器', 'Open CG viewer', 'CG 뷰어 열기', 'CGビューアを開く'],
@@ -196,12 +198,18 @@ const DICT = {
   reader_auto_play: ['自动播放', 'Auto play', '자동 재생', '自動再生'],
   reader_auto_pause: ['暂停自动播放', 'Pause auto play', '자동 재생 일시정지', '自動再生を一時停止'],
   reader_auto_from_here: ['从此处开始自动播放', 'Auto play from here', '여기서부터 자동 재생', 'ここから自動再生'],
+  reader_bookmark: ['书签', 'Bookmarks', '북마크', 'ブックマーク'],
+  reader_bookmark_add: ['收藏当前位置', 'Bookmark this spot', '현재 위치 북마크', '現在位置をブックマーク'],
+  reader_bookmark_remove: ['移除书签', 'Remove bookmark', '북마크 삭제', 'ブックマークを削除'],
+  reader_bookmark_added: ['已添加书签', 'Bookmark added', '북마크를 추가했습니다', 'ブックマークを追加しました'],
+  reader_bookmark_removed: ['已移除书签', 'Bookmark removed', '북마크를 삭제했습니다', 'ブックマークを削除しました'],
   reader_more: ['更多', 'More', '더보기', 'その他'],
   reader_voice_lang: ['配音语言', 'Voice language', '음성 언어', 'ボイス言語'],
   reader_open_character: ['查看角色', 'Open character', '캐릭터 보기', 'キャラクターを見る'],
   reader_voice_ja: ['日配', 'Japanese', '일본어', '日本語'],
   reader_voice_en: ['英配', 'English', '영어', '英語'],
   reader_voice_ko: ['韩配', 'Korean', '한국어', '韓国語'],
+  reader_voice_zh: ['中配', 'Chinese', '중국어', '中国語'],
   unit_chapters: ['章', 'chapters', '장', '章'],
   hero_text_lang: ['简体中文文本', 'English text', '한국어 텍스트', '日本語テキスト'],
   hero_poster_alt: ['{n} 主视觉', '{n} key visual', '{n} 키 비주얼', '{n}キービジュアル'],
@@ -621,6 +629,15 @@ export function uiText(lang: ContentLang, key: UIKey): string {
 export function useUI() {
   const { lang } = useLang()
   return (key: UIKey) => uiText(lang, key)
+}
+
+/** 配音语言代码 → 短标签（中配/日配/英配/韩配）。 */
+export function voiceLangLabel(l: string, t: (k: UIKey) => string): string {
+  if (l === 'zh') return t('reader_voice_zh')
+  if (l === 'ja') return t('reader_voice_ja')
+  if (l === 'en') return t('reader_voice_en')
+  if (l === 'ko') return t('reader_voice_ko')
+  return l
 }
 
 /** 占位符替换：t('x', { n: 3 }) → 文案里的 {n} 被替换 */

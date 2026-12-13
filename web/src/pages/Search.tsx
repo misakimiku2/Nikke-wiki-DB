@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Pager, pageParam } from '../components/Pager'
+import StoryVoiceBadge from '../components/StoryVoiceBadge'
 import {
   CAT_ORDER, accentFor, charPortrait, isStoryUnitVisible, loadCgIndex, loadCharImages, loadCharMeta, loadCharMi, loadCharacters,
   loadStoryIndex, mainBase, nf, SPEC_BURST, SPEC_CLS, SPEC_CORP, SPEC_ELEMENT, SPEC_WEAPON,
@@ -338,6 +339,7 @@ export default function Search() {
                           ? String(u.chapter).padStart(2, '0')
                           : u.label.slice(0, 2)}
                       </span>
+                      <StoryVoiceBadge langs={u.voice} />
                     </div>
                     <div className="story-body">
                       <h3>{whereOf(u, u.id)}</h3>
