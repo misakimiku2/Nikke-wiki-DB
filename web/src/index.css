@@ -225,7 +225,7 @@ img { display: block; }
   .topbar-actions { margin-left: auto; }
   .menu-toggle { display: grid; }
   .brand-logo { height: 18px; }
-  .lang-toggle button { height: 34px; padding: 0 7px; font-size: 9px; }
+  .lang-toggle { height: 34px; min-width: 50px; padding: 0 7px; font-size: 9px; }
   .theme-toggle, .menu-toggle { width: 34px; height: 34px; }
   .theme-toggle svg, .menu-toggle svg { width: 15px; height: 15px; }
   .mobile-menu {
@@ -237,25 +237,53 @@ img { display: block; }
 }
 @media (max-width: 380px) {
   .topbar-actions { gap: 6px; }
-  .lang-toggle button { padding: 0 5px; }
+  .lang-toggle { min-width: 46px; padding: 0 6px; }
 }
 
-/* 内容语言切换：中 / EN / KO，只影响游戏内容文本，不翻译界面 */
-.lang-toggle {
-  display: flex; align-items: stretch; flex-shrink: 0;
-  border: 1px solid var(--line);
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+/* 搜索：桌面导航只显示放大镜图标，放在导航最前 */
+.nav a.nav-icon {
+  display: grid; place-items: center;
+  padding: 8px 11px;
 }
-.lang-toggle button {
-  height: 36px; padding: 0 9px; cursor: pointer;
-  background: transparent; border: 0; border-left: 1px solid var(--line);
-  color: var(--dim); font-size: 10px; font-weight: 700; letter-spacing: .08em;
+.nav a.nav-icon svg { width: 15px; height: 15px; }
+
+/* 内容语言：单个切换按钮 + 下拉菜单，只影响游戏内容文本，不翻译界面 */
+.lang-menu { position: relative; flex-shrink: 0; }
+.lang-toggle {
+  height: 38px; min-width: 56px; padding: 0 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  cursor: pointer;
+  background: transparent; border: 1px solid var(--line);
+  color: var(--dim);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
   font-family: ui-monospace, "Microsoft YaHei", "PingFang SC", monospace;
+  font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  transition: color .18s, border-color .18s;
+}
+.lang-toggle:hover,
+.lang-toggle[aria-expanded="true"] { color: var(--text); border-color: var(--line-2); }
+.lang-toggle svg { width: 10px; height: 10px; opacity: .65; }
+.lang-dropdown {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
+  min-width: 152px; padding: 5px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--card-shadow);
+  animation: menuDrop .16s ease;
+}
+.lang-dropdown button {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 9px 10px; cursor: pointer; text-align: left;
+  background: transparent; border: 0;
+  color: var(--dim);
+  font-family: ui-monospace, "Microsoft YaHei", "PingFang SC", monospace;
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
   transition: color .15s, background .15s;
 }
-.lang-toggle button:first-child { border-left: 0; }
-.lang-toggle button:hover { color: var(--text); background: var(--surface); }
-.lang-toggle button.on { background: var(--text); color: var(--bg); }
+.lang-dropdown button:hover { color: var(--text); background: var(--bg-2); }
+.lang-dropdown button.on { color: var(--text); }
+.lang-dropdown button i { font-style: normal; font-size: 9px; color: var(--dim-2); }
+.lang-dropdown button.on i { color: var(--red); }
 
 /* ================= 通用 ================= */
 .wrap { max-width: 1400px; margin: 0 auto; padding: 0 28px 120px; position: relative; z-index: 1; }
@@ -2589,7 +2617,7 @@ img { display: block; }
   padding: 8px 12px;
   margin: -8px -12px 12px;
   border-radius: 6px;
-  background: rgba(18, 18, 26, .52);
+  background: rgba(18, 18, 26, .34);
   -webkit-backdrop-filter: blur(14px) saturate(1.08);
   backdrop-filter: blur(14px) saturate(1.08);
   box-shadow: none;
@@ -2597,7 +2625,7 @@ img { display: block; }
   z-index: 2;
 }
 [data-theme="light"] .line.auto-current {
-  background: rgba(244, 241, 232, .62);
+  background: rgba(244, 241, 232, .44);
 }
 
 /* 每段右侧「更多」：从此处开始自动播放 */
@@ -4367,7 +4395,7 @@ img { display: block; }
     white-space: nowrap;
   }
   .theme-toggle { width: 32px; height: 32px; }
-  .lang-toggle button { height: 30px; padding: 0 6px; font-size: 9px; }
+  .lang-toggle { height: 30px; min-width: 48px; padding: 0 6px; font-size: 9px; }
 }
 
 /* 姿态切换按钮在 390px 上文字不能换行（避免立绘/射击/掩体/大招被挤成竖排） */

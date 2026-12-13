@@ -1301,6 +1301,14 @@ export async function loadSpineOverrides(): Promise<Record<string, SpineOverride
 const LAYERED_MODELS: Record<string, { bg?: string; fg?: string }> = {
   c515_00: { bg: 'c515_00_bg', fg: 'c515_00_fg' }, // 灰姑娘:琉璃波光（更衣帘转场）
   c280_02: { bg: 'c280_02_bg' }, // 罗珊娜:纱隐牡丹（钢琴/屏风/黑猫背景层）
+  /* 转盘（时装抽取）皮肤：立绘后面缺的场景层，统一从 dp 的 decadent prefab 提取 */
+  c017_01: { bg: 'c017_01_bg' }, // 阿妮斯:超级巨星 星光（舞台灯牌）
+  c017_02: { bg: 'c017_02_bg' }, // 阿妮斯:超级巨星 T.T. STAR（舞台阶梯）
+  c019_01: { bg: 'c019_01_bg' }, // 玛丽安:女王 最后的爱恋（礼堂光幕）
+  c262_01: { bg: 'c262_01_bg' }, // 莉贝雷利奥 梦境湖（湖面花丛）
+  c471_01: { bg: 'c471_01_bg' }, // 白雪公主:重型武装 垂泪之日（烛台/棺椁）
+  c513_03: { bg: 'c513_03_bg', fg: 'c513_03_fg' }, // 小美人鱼 珍珠贝公主（海底+气泡前景）
+  c580_01: { bg: 'c580_01_bg' }, // 潘托姆 圣洁怪盗（月亮/怪盗剪影）
 }
 export function layerConfigFor(name: string): { bg?: string; fg?: string } | undefined {
   return LAYERED_MODELS[name]

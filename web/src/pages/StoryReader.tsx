@@ -947,9 +947,15 @@ export default function StoryReader() {
   const [autoOn, setAutoOn] = useState(false)
   const [autoPos, setAutoPos] = useState(0)
   const [autoNo, setAutoNo] = useState<number | null>(null)
+  /** 自动播放正在念的语音 key：让当前行的语音按钮同步显示暂停态 */
+  const [autoVoiceKey, setAutoVoiceKey] = useState<string | null>(null)
   const [lineMenu, setLineMenu] = useState<number | null>(null)
   const voiceNodeRef = useRef<AudioBufferSourceNode | null>(null)
   const voiceTokenRef = useRef(0)
+  /** 手动语音的播放起点：暂停时用「已播时长」换算出恢复位置 */
+  const voiceStartRef = useRef<{ key: string; ctxTime: number; offset: number; dur: number } | null>(null)
+  /** 手动语音暂停位置：AudioBufferSourceNode 不能暂停，恢复时新建 source 从该偏移继续 */
+  const voicePausedRef = useRef<{ key: string; offset: number } | null>(null)
 
   const voiceFor = (seg: { g: string; vk?: Record<string, string> }, li: number) => {
     const key = seg.vk?.[String(li)]
@@ -987,10 +993,12 @@ export default function StoryReader() {
     return buf
   }
 
-  const stopVoice = () => {
+  const stopVoice = (clearPaused = true) => {
     voiceTokenRef.current += 1
     const src = voiceNodeRef.current
     voiceNodeRef.current = null
+    voiceStartRef.current = null
+    if (clearPaused) voicePausedRef.current = null
     if (src) {
       src.onended = null
       try { src.stop() } catch { /* already stopped */ }
@@ -999,11 +1007,33 @@ export default function StoryReader() {
     setPlayingVoice(null)
   }
 
+  /** 手动语音暂停：记下已播时长后停掉音源，下次播同一句从该位置继续 */
+  const pauseVoice = () => {
+    const st = voiceStartRef.current
+    if (st && voiceNodeRef.current) {
+      const elapsed = storyAudioCtx().currentTime - st.ctxTime
+      const offset = Math.min(Math.max(0, st.dur - 0.05), st.offset + Math.max(0, elapsed))
+      voicePausedRef.current = { key: st.key, offset }
+    }
+    stopVoice(false)
+  }
+
   const toggleVoice = async (
     v: { key: string; url: string; o?: number; l?: number; s: number; e: number },
   ) => {
-    if (autoOn) stopAuto(false)
-    if (playingVoice === v.key) { stopVoice(); return }
+    if (autoOn) {
+      // 自动播放正念这一行：按钮是暂停态，点它只暂停自动播放（当前行高亮保留）
+      if (autoVoiceKey === v.key) { pauseAuto(); return }
+      // 点的是别的行：放弃自动播放，改为手动播这一句
+      stopAuto()
+    } else if (autoPaused) {
+      // 自动播放已暂停：点暂停时那一行的按钮 = 从暂停处继续自动播放
+      if (autoPausedRef.current?.voiceKey === v.key) { resumeAuto(); return }
+      stopAuto()
+    }
+    if (playingVoice === v.key) { pauseVoice(); return }
+    // 恢复手动暂停的同一句：从暂停位置继续，而不是从头播
+    const resume = voicePausedRef.current?.key === v.key ? voicePausedRef.current.offset : 0
     stopVoice()
     const token = voiceTokenRef.current
     // 必须在用户点击的同一轮里创建/恢复 AudioContext，await 之后再 resume 可能被自动播放策略拦截
@@ -1012,17 +1042,21 @@ export default function StoryReader() {
     try {
       const buf = await loadVoiceBuffer(v)
       if (token !== voiceTokenRef.current) return
+      const dur = Math.max(0.001, v.e - v.s)
+      const off = resume > 0 ? Math.min(resume, Math.max(0, dur - 0.05)) : 0
       const src = ctx.createBufferSource()
       src.buffer = buf
       src.connect(ctx.destination)
       src.onended = () => {
         if (voiceNodeRef.current !== src) return
         voiceNodeRef.current = null
+        voiceStartRef.current = null
         setPlayingVoice(null)
       }
       voiceNodeRef.current = src
+      voiceStartRef.current = { key: v.key, ctxTime: ctx.currentTime, offset: off, dur }
       setPlayingVoice(v.key)
-      src.start(0, Math.max(0, v.s), Math.max(0.001, v.e - v.s))
+      src.start(0, Math.max(0, v.s + off), Math.max(0.001, dur - off))
     } catch {
       setPlayingVoice(null)
     }
@@ -1034,6 +1068,11 @@ export default function StoryReader() {
   const autoTimerRef = useRef<number | null>(null)
   const autoResolveRef = useRef<(() => void) | null>(null)
   const autoNodeRef = useRef<AudioBufferSourceNode | null>(null)
+  /** 自动播放正在播的语音片段起点，暂停时据此换算出恢复偏移 */
+  const autoClipStartRef = useRef<{ ctxTime: number; offset: number; dur: number } | null>(null)
+  /** 暂停进度：恢复时从这一行的语音暂停点继续，而不是整行重播 */
+  const autoPausedRef = useRef<{ pos: number; voiceKey: string | null; offset: number } | null>(null)
+  const [autoPaused, setAutoPaused] = useState(false)
 
   const stopAuto = (resetPos = false) => {
     autoSessionRef.current += 1
@@ -1050,9 +1089,45 @@ export default function StoryReader() {
       try { src.stop() } catch { /* already stopped */ }
       try { src.disconnect() } catch { /* already disconnected */ }
     }
+    autoClipStartRef.current = null
+    autoPausedRef.current = null
     setAutoOn(false)
+    setAutoPaused(false)
     setAutoNo(null)
+    setAutoVoiceKey(null)
     if (resetPos) setAutoPos(0)
+  }
+
+  /** 暂停自动播放（不是结束）：当前行高亮与进度保留，恢复时从本行接着走 */
+  const pauseAuto = () => {
+    const clip = autoClipStartRef.current
+    const offset = clip
+      ? Math.min(Math.max(0, clip.dur - 0.05),
+        clip.offset + Math.max(0, storyAudioCtx().currentTime - clip.ctxTime))
+      : 0
+    autoPausedRef.current = {
+      pos: autoPos,
+      voiceKey: autoVoiceKey,
+      offset: autoVoiceKey ? offset : 0,
+    }
+    autoSessionRef.current += 1
+    if (autoTimerRef.current !== null) {
+      window.clearTimeout(autoTimerRef.current)
+      autoTimerRef.current = null
+    }
+    autoResolveRef.current?.()
+    autoResolveRef.current = null
+    const src = autoNodeRef.current
+    autoNodeRef.current = null
+    if (src) {
+      src.onended = null
+      try { src.stop() } catch { /* already stopped */ }
+      try { src.disconnect() } catch { /* already disconnected */ }
+    }
+    autoClipStartRef.current = null
+    setAutoOn(false)
+    setAutoPaused(true)
+    setAutoVoiceKey(null)
   }
 
   const waitAuto = (ms: number) => new Promise<void>((resolve) => {
@@ -1065,24 +1140,32 @@ export default function StoryReader() {
     autoResolveRef.current = resolve
   })
 
-  const playAutoClip = (v: { url: string; o?: number; l?: number; s: number; e: number }, session: number) =>
+  const playAutoClip = (
+    v: { url: string; o?: number; l?: number; s: number; e: number },
+    session: number,
+    startOffset = 0,
+  ) =>
     new Promise<void>((resolve) => {
       const ctx = storyAudioCtx()
       if (ctx.state === 'suspended') ctx.resume().catch(() => {})
       loadVoiceBuffer(v).then((buf) => {
         if (session !== autoSessionRef.current) { resolve(); return }
+        const dur = Math.max(0.001, v.e - v.s)
+        const off = startOffset > 0 ? Math.min(startOffset, Math.max(0, dur - 0.05)) : 0
         const src = ctx.createBufferSource()
         src.buffer = buf
         src.connect(ctx.destination)
         src.onended = () => {
           if (autoNodeRef.current !== src) return
           autoNodeRef.current = null
+          autoClipStartRef.current = null
           autoResolveRef.current = null
           resolve()
         }
         autoNodeRef.current = src
+        autoClipStartRef.current = { ctxTime: ctx.currentTime, offset: off, dur }
         autoResolveRef.current = resolve
-        src.start(0, Math.max(0, v.s), Math.max(0.001, v.e - v.s))
+        src.start(0, Math.max(0, v.s + off), Math.max(0.001, dur - off))
       }).catch(() => {
         autoResolveRef.current = null
         resolve()
@@ -1109,16 +1192,20 @@ export default function StoryReader() {
     }
   }
 
-  const runAuto = async (start: number, session: number) => {
+  const runAuto = async (start: number, session: number, firstOffset = 0) => {
     const items = autoItemsRef.current
     for (let i = start; i < items.length; i++) {
       if (session !== autoSessionRef.current) return
       const item = items[i]
       setAutoPos(i)
       setAutoNo(item.no)
+      setAutoPaused(false)
       scrollToAuto(item.no)
       if (item.voice) {
-        await playAutoClip(item.voice, session)
+        setAutoVoiceKey(item.voice.key)
+        await playAutoClip(item.voice, session, i === start ? firstOffset : 0)
+        if (session !== autoSessionRef.current) return
+        setAutoVoiceKey(null)
       } else {
         await waitAuto(readingMs(item.text))
       }
@@ -1127,6 +1214,7 @@ export default function StoryReader() {
     }
     if (session !== autoSessionRef.current) return
     setAutoOn(false)
+    setAutoPaused(false)
     setAutoNo(null)
     setAutoPos(0)
   }
@@ -1147,6 +1235,22 @@ export default function StoryReader() {
     void runAuto(start, session)
   }
 
+  /** 从暂停处继续：本行语音接着暂停点播，之后继续自动往下 */
+  const resumeAuto = () => {
+    const p = autoPausedRef.current
+    const items = autoItemsRef.current
+    if (!p || !items.length) { startAuto(); return }
+    const ctx = storyAudioCtx()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    stopVoice()
+    stopAuto()
+    setAutoOn(true)
+    setAutoPos(p.pos)
+    const session = autoSessionRef.current + 1
+    autoSessionRef.current = session
+    void runAuto(p.pos, session, p.offset)
+  }
+
   const startAutoAt = (no: number) => {
     const idx = autoItemsRef.current.findIndex((item) => item.no === no)
     if (idx >= 0) startAuto(idx)
@@ -1154,7 +1258,8 @@ export default function StoryReader() {
 
   const toggleAuto = () => {
     setLineMenu(null)
-    if (autoOn) { stopAuto(false); return }
+    if (autoOn) { pauseAuto(); return }
+    if (autoPaused) { resumeAuto(); return }
     startAuto()
   }
 
@@ -1687,7 +1792,7 @@ export default function StoryReader() {
                 </span>
               )
               const v = voiceFor(seg, li)
-              const speaking = !!v && playingVoice === v.key
+              const speaking = !!v && (playingVoice === v.key || (autoOn && autoVoiceKey === v.key))
               return (
                 <Fragment key={ln.no}>
                   {inlineSms[seg.g]?.[li]?.map((g) => (

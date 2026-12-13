@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import Home from './pages/Home'
@@ -21,12 +21,14 @@ import { applyTheme, getInitialTheme, type Theme } from './theme'
 import { LANGS, useLang } from './lang'
 import { useUI, type UIKey } from './ui'
 
-/** 顶栏导航（桌面横排 / 移动端抽屉共用同一份配置；drawerOnly 只进抽屉） */
-const NAV: { to: string; end?: boolean; label: UIKey; drawerOnly?: boolean }[] = [
+/** 顶栏导航（桌面横排 / 移动端抽屉共用同一份配置；drawerOnly 只进抽屉；
+    iconOnly 桌面只显示图标，抽屉里仍显示文字） */
+const NAV: { to: string; end?: boolean; label: UIKey; drawerOnly?: boolean; iconOnly?: boolean }[] = [
+  /* 搜索放最前：桌面用放大镜图标，给常用导航字标腾出位置 */
+  { to: '/search', label: 'nav_search', iconOnly: true },
   { to: '/', end: true, label: 'nav_home' },
   { to: '/characters', label: 'nav_characters' },
   { to: '/story', label: 'nav_story' },
-  { to: '/search', label: 'nav_search' },
   { to: '/cg', label: 'nav_cg' },
   /* 小游戏先进选择页（/game）：注册表在 games.ts，各游戏有自己的 /game/<id> */
   { to: '/game', label: 'nav_minigame' },
@@ -52,16 +54,21 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
   const { lang, setLang } = useLang()
   const t = useUI()
+  /** 当前内容语言（按钮上显示短码，下拉里列出全称） */
+  const currentLang = LANGS.find((l) => l.key === lang) ?? LANGS[0]
   const [menuOpen, setMenuOpen] = useState(false)
+  const [langOpen, setLangOpen] = useState(false)
+  const langMenuRef = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
 
   useEffect(() => {
     applyTheme(theme)
   }, [theme])
 
-  // 路由变化收起移动端抽屉；抽屉打开时锁住页面滚动
+  // 路由变化收起移动端抽屉 / 语言下拉；抽屉打开时锁住页面滚动
   useEffect(() => {
     setMenuOpen(false)
+    setLangOpen(false)
   }, [pathname])
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -73,6 +80,20 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [menuOpen])
+  // 语言下拉：点外部或按 Esc 收起
+  useEffect(() => {
+    if (!langOpen) return
+    const onDown = (e: PointerEvent) => {
+      if (!langMenuRef.current?.contains(e.target as Node)) setLangOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLangOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [langOpen])
 
   /**
    * 切换主题。支持 View Transitions 的浏览器从点击处做圆形遮罩向四周扩散；
@@ -132,24 +153,50 @@ export default function App() {
           </Link>
           <nav className="nav">
             {NAV.filter((n) => !n.drawerOnly).map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'on' : '')}>
-                {t(n.label)}
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.end}
+                title={n.iconOnly ? t(n.label) : undefined}
+                aria-label={n.iconOnly ? t(n.label) : undefined}
+                className={({ isActive }) => [isActive ? 'on' : '', n.iconOnly ? 'nav-icon' : ''].filter(Boolean).join(' ')}
+              >
+                {n.iconOnly ? <SearchIcon /> : t(n.label)}
               </NavLink>
             ))}
           </nav>
           <div className="topbar-actions">
-            <div className="lang-toggle" role="group" aria-label="内容语言">
-              {LANGS.map((l) => (
-                <button
-                  key={l.key}
-                  className={lang === l.key ? 'on' : ''}
-                  onClick={() => setLang(l.key)}
-                  title={`内容语言：${l.label}`}
-                  aria-pressed={lang === l.key}
-                >
-                  {l.short}
-                </button>
-              ))}
+            <div className="lang-menu" ref={langMenuRef}>
+              <button
+                className="lang-toggle"
+                onClick={() => setLangOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={langOpen}
+                title={`内容语言：${currentLang.label}`}
+                aria-label={`内容语言：${currentLang.label}`}
+              >
+                <span>{currentLang.short}</span>
+                <ChevronIcon />
+              </button>
+              {langOpen && (
+                <div className="lang-dropdown" role="menu">
+                  {LANGS.map((l) => (
+                    <button
+                      key={l.key}
+                      role="menuitemradio"
+                      aria-checked={lang === l.key}
+                      className={lang === l.key ? 'on' : ''}
+                      onClick={() => {
+                        setLang(l.key)
+                        setLangOpen(false)
+                      }}
+                    >
+                      <span>{l.label}</span>
+                      <i aria-hidden>{l.short}</i>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <button
               className="theme-toggle"
@@ -215,6 +262,25 @@ export default function App() {
         <Route path="*" element={<Stub code="404" title="页面不存在" note="回到首页" />} />
       </Routes>
     </>
+  )
+}
+
+/** 顶栏搜索：桌面导航里的放大镜图标 */
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.6-3.6" />
+    </svg>
+  )
+}
+
+/** 语言下拉按钮上的小箭头 */
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
   )
 }
 
