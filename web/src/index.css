@@ -2203,16 +2203,20 @@ img { display: block; }
   transition: background .18s;
 }
 .story-grid .story-card:hover .story-no { background: var(--red); }
-/* 封面右上角「有配音」图标：与章节号同款玻璃芯片，鼠标悬停变红 */
-.story-grid .story-voice {
-  position: absolute; top: 10px; right: 10px;
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 24px; height: 24px; border-radius: 6px;
-  color: #fff; background: rgba(0,0,0,.55);
-  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
-  transition: background .18s;
+/* 卡片标题行：标题 + 有配音角标 */
+.story-grid .story-title-row {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
 }
-.story-grid .story-card:hover .story-voice { background: var(--red); }
+.story-grid .story-title-row h3 { flex: 1; min-width: 0; }
+/* 标题右侧「有配音」角标：低调描边芯片，悬停随卡片变红 */
+.story-grid .story-voice {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 4px;
+  color: var(--dim-2); border: 1px solid var(--line);
+  transition: color .18s, border-color .18s;
+}
+.story-grid .story-card:hover .story-voice { color: var(--red); border-color: var(--red); }
 .story-grid .story-body {
   flex: 1; min-width: 0; padding: 11px 13px 13px;
   display: flex; flex-direction: column; gap: 5px;
@@ -2579,7 +2583,22 @@ img { display: block; }
 }
 .line-voice:hover { color: var(--text); border-color: var(--line-2); }
 .line-voice.on { color: var(--text); background: var(--bg-2); border-color: var(--line-2); }
-.line.auto-current { background: var(--surface); box-shadow: 0 0 0 6px var(--surface); }
+/* 自动播放的当前行：毛玻璃衬底，CG 画面透过来不会像实心色块那样突兀。
+   用 padding + 负 margin 把模糊面板外扩，正文位置与其它行保持对齐。 */
+.line.auto-current {
+  padding: 8px 12px;
+  margin: -8px -12px 12px;
+  border-radius: 6px;
+  background: rgba(18, 18, 26, .52);
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(14px) saturate(1.08);
+  box-shadow: none;
+  /* backdrop-filter 会生成层叠上下文：提高一层，行内「更多」菜单才不会被下一行盖住 */
+  z-index: 2;
+}
+[data-theme="light"] .line.auto-current {
+  background: rgba(244, 241, 232, .62);
+}
 
 /* 每段右侧「更多」：从此处开始自动播放 */
 .line-tools { position: absolute; top: 0; right: 0; z-index: 4; }

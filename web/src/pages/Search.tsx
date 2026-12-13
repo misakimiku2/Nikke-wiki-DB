@@ -339,10 +339,12 @@ export default function Search() {
                           ? String(u.chapter).padStart(2, '0')
                           : u.label.slice(0, 2)}
                       </span>
-                      <StoryVoiceBadge langs={u.voice} />
                     </div>
                     <div className="story-body">
-                      <h3>{whereOf(u, u.id)}</h3>
+                      <div className="story-title-row">
+                        <h3>{whereOf(u, u.id)}</h3>
+                        <StoryVoiceBadge langs={u.voice} />
+                      </div>
                       <div className="story-meta">
                         <span>{u.label}</span>
                         <span>{nf(u.lines)} 句</span>

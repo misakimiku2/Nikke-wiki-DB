@@ -101,10 +101,12 @@ export default function Story() {
                         ? String(u.chapter).padStart(2, '0')
                         : u.label.slice(0, 2)}
                     </span>
-                    <StoryVoiceBadge langs={u.voice} />
                   </div>
                   <div className="story-body">
-                    <h3>{title}</h3>
+                    <div className="story-title-row">
+                      <h3>{title}</h3>
+                      <StoryVoiceBadge langs={u.voice} />
+                    </div>
                     <div className="story-meta">
                       <span>{nf(u.lines)} {t('unit_lines')}</span>
                       <span>{u.segments} {t('unit_segs')}</span>
