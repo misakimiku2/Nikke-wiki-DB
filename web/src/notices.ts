@@ -28,6 +28,66 @@ export type Notice = {
 
 export const NOTICES: Notice[] = [
   {
+    slug: 'story-voice-rollout-costume-bg',
+    date: '2026-12-14',
+    tag: '功能',
+    title: {
+      zh: '剧情语音全站上线，阅读器自动播放完善，转盘皮肤补上背景',
+      en: 'Story voice-over site-wide, refined auto-play, gacha costume backgrounds added',
+      ko: '스토리 음성 전면 오픈, 리더 자동 재생 개선, 뽑기 코스튬 배경 추가',
+      ja: 'ストーリーボイス全面公開、自動再生を改善、ガチャ衣装の背景を追加',
+    },
+    thumb: '/char/c019_01.webp',
+    body: [
+      {
+        zh: '全站剧情语音正式上线：主线、活动、支线、个人、珍藏品与日常共 1775 个有配音段落、131,455 句台词，在日 / 英 / 韩配音之外追加国服中文配音。阅读器按剧情单元按需加载音频，首屏不再下载整章声音。',
+        en: 'Full story voice-over is live: 1,775 voiced segments and 131,455 lines across main, event, side, Nikke, favorite-item and daily stories, with Chinese (CN client) joining Japanese, English and Korean. The reader loads audio per story unit on demand, so a chapter no longer pulls its whole track up front.',
+        ko: '전체 스토리 음성이 정식 오픈했습니다. 메인·이벤트·사이드·니케·컬렉션·일상 스토리 총 1,775개 음성 구간, 131,455개 대사에 일본어·영어·한국어와 함께 중국 서버 중국어 음성을 추가했습니다. 리더는 스토리 단위로 필요한 만큼만 불러오므로 첫 화면에서 음성 전체를 내려받지 않습니다.',
+        ja: '全ストーリーのボイスが正式公開。メイン・イベント・サイド・ニケ・コレクション・日常を合わせて1,775区間・131,455台詞に、日本語・英語・韓国語に加えて中国版の中国語ボイスも追加しました。リーダーはストーリー単位で必要な分だけ読み込むため、最初の画面で章の音声をまとめて取得しません。',
+      },
+      {
+        zh: '阅读器支持整章自动播放：有配音的句子按语音长度停留，无配音的文本按字数估算阅读时间；桌面和手机统一在右下角，也可以在任意一句的「···」菜单里从该行开始。配音语言与界面语言互相独立（日 / 英 / 韩 / 中），当前剧情缺该语言时逐句回退，不会改掉全局偏好。',
+        en: 'The reader now offers full-chapter auto-play: voiced lines wait for the clip to finish, while unvoiced text uses a reading-time estimate. Controls sit in the bottom-right on both desktop and mobile, and any line’s “···” menu can start from that line. Voice language is independent of UI language (JA / EN / KO / ZH); when a story lacks one it falls back per line without changing your global preference.',
+        ko: '리더에 챕터 전체 자동 재생을 추가했습니다. 음성이 있는 문장은 음성 길이만큼, 없는 문장은 글자 수로 읽는 시간을 계산해 머뭅니다. 데스크톱과 모바일 모두 오른쪽 아래에 모여 있으며, 아무 문장의 「···」 메뉴에서 그 줄부터 시작할 수 있습니다. 더빙 언어는 UI 언어와 별개(일/영/한/중)이며, 해당 스토리에 그 언어가 없으면 문장별로 대체되고 전역 설정은 바뀌지 않습니다.',
+        ja: 'リーダーにチャプター全体の自動再生を追加しました。ボイス付きの文は音声の長さだけ、ボイスなしの文は文字数から読了時間を見積もって待機します。デスクトップ・モバイルとも右下にまとまり、任意の文の「···」メニューからその行の先頭で開始できます。ボイス言語はUI言語とは独立（日/英/韓/中）で、作品にその言語がない場合は行ごとにフォールバックし、全体設定は書き換えません。',
+      },
+      {
+        zh: '自动播放的当前行改为更通透的毛玻璃衬底，CG 画面能透出来；念到某一句时该行语音按钮同步变成暂停，点行内或右下角暂停都停在同一句，继续时从暂停位置接着播，再自动往下。',
+        en: 'The auto-play highlight is now a lighter frosted-glass panel that lets the CG show through. While a line is voiced its button switches to pause; pausing from the line or the bottom-right stops at the same spot, and resuming continues from that exact point before moving on.',
+        ko: '자동 재생 중인 줄의 배경을 더 투명한 프로스트 글래스로 바꿔 CG가 비쳐 보입니다. 음성이 재생되는 줄의 버튼은 일시정지로 바뀌며, 줄 안이나 오른쪽 아래에서 일시정지해도 같은 지점에 멈추고, 이어서 재생하면 그 위치부터 이어서 자동으로 진행합니다.',
+        ja: '自動再生中の行の下地を、より透過するフロストガラスに変更し、CGが透けて見えるようになりました。ボイス再生中の行はボタンが一時停止表示になり、行内でも右下でも同じ位置で停止し、再開するとその位置から続けて自動で進みます。',
+      },
+      {
+        zh: '剧情卡片标题右侧新增「有配音」小喇叭角标，能一眼看出哪些剧情带语音。',
+        en: 'A small speaker badge next to each story-card title marks which stories have voice-over.',
+        ko: '스토리 카드 제목 오른쪽에 「음성 있음」 스피커 배지를 추가해 어떤 스토리에 음성이 있는지 바로 알 수 있습니다.',
+        ja: 'ストーリーカードのタイトル右に「ボイスあり」のスピーカーバッジを追加し、ボイス付きの作品がひと目で分かります。',
+      },
+      {
+        img: '/char/c019_01.webp',
+        href: '/characters/19',
+        cap: {
+          zh: '玛丽安：女王「最后的爱恋」——动态立绘补上婚礼礼堂背景',
+          en: 'Marian: Queen “Last Love” — lobby art now renders its wedding-hall backdrop',
+          ko: '마리안 : 퀸 「마지막 사랑」 — 예식장 배경을 더한 로비 일러스트',
+          ja: 'マリアン：クイーン「最後の恋」 — 結婚式場の背景を補ったロビー立ち絵',
+        },
+      },
+      {
+        zh: '转盘（时装抽取）皮肤的动态立绘补齐背景层：玛丽安：女王 最后的爱恋、阿妮斯：超级巨星 星光 / T.T. STAR、莉贝雷利奥 梦境湖、白雪公主：重型武装 垂泪之日、小美人鱼 珍珠贝公主、潘托姆 圣洁怪盗。此前只有人物，现在场景一起渲染，并与角色共用同一套动画，切形态、变身都同步。罗珊娜 纱隐牡丹与灰姑娘 琉璃波光此前已支持。',
+        en: 'Gacha costume lobby art now includes its background layers — seven costumes such as Marian: Queen “Last Love”, Anis “Starlight” / “T.T. STAR”, Snow White “Day of Tears”, Little Mermaid “Pearl Princess” and Phantom “Holy Thief”. Previously only the character was drawn; now the scene renders with it and shares the same animations, so form changes stay in sync. Rosanna “Hidden Peony” and Cinderella “Glass Glow” already had theirs.',
+        ko: '뽑기 코스튬 7종의 로비 일러스트에 배경 레이어를 추가했습니다(마리안 : 퀸 「마지막 사랑」, 아니스 「별빛」/「T.T. STAR」, 스노우 화이트 「눈물의 날」, 리틀 머메이드 「진주 공주」, 팬텀 「성결 괴도」 등). 이전에는 캐릭터만 그려졌지만 이제 장면이 함께 렌더링되고 같은 애니메이션을 공유해 형태 전환도 동기화됩니다. 로잔나 「안개에 숨은 모란」과 신데렐라 「유리 물빛」은 이미 지원 중이었습니다.',
+        ja: 'ガチャ衣装7種のロビー立ち絵に背景レイヤーを追加しました（マリアン：クイーン「最後の恋」、アニス「スターライト」／「T.T. STAR」、スノーホワイト「涙の日」、リトルマーメイド「真珠のプリンセス」、ファントム「聖潔の怪盗」など）。これまではキャラクターのみでしたが、場景も一緒に描画され、同じアニメーションを共有するため形態の切り替えも同期します。ロザンナ「牡丹隠れ」とシンデレラ「ガラスの輝き」は既に対応済みです。',
+      },
+      {
+        zh: '顶栏调整：搜索改为放大镜图标并移到首页前面；中 / EN / KO / JA 四个语言按钮合并成一个下拉菜单，导航区更宽敞。',
+        en: 'Top bar refresh: search is now a magnifier icon placed before Home, and the four language buttons (ZH / EN / KO / JA) are merged into one dropdown, leaving more room for navigation.',
+        ko: '상단 바 정리: 검색을 돋보기 아이콘으로 바꿔 홈 앞에 두고, 중/EN/KO/JA 네 개 언어 버튼을 하나의 드롭다운으로 합쳐 내비게이션 공간을 넓혔습니다.',
+        ja: 'トップバーを整理：検索は虫めがねアイコンにしてホームの前に移動し、中／EN／KO／JAの4つの言語ボタンを1つのドロップダウンに統合してナビゲーションの幅を確保しました。',
+      },
+    ],
+  },
+  {
     slug: 'cast-lines-cover-burst-fix',
     date: '2026-12-05',
     tag: '数据',
